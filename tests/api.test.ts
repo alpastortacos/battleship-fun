@@ -103,4 +103,35 @@ describe('HTTP API', () => {
     }
     expect(body.myShips).toEqual(P1_FLEET);
   });
+
+  it('rejects non-numeric shot coordinates without using the turn', async () => {
+    const { matchId, t1, t2 } = await setupMatch();
+    const url = `/api/matches/${matchId}`;
+    await request(app).post(`${url}/ships`).set('X-Player-Token', t1).send({ ships: P1_FLEET });
+    await request(app).post(`${url}/ships`).set('X-Player-Token', t2).send({ ships: P2_FLEET });
+
+    for (const body of [{ row: null, col: '' }, { row: '0', col: '0' }, {}, { row: false, col: [] }]) {
+      await request(app).post(`${url}/shots`).set('X-Player-Token', t1).send(body).expect(400);
+    }
+    const { body } = await request(app).get(url).set('X-Player-Token', t1).expect(200);
+    expect(body).toMatchObject({ currentTurn: 1, myShots: [] });
+  });
+
+  it('maps body-parser errors to 4xx, not 500', async () => {
+    const { matchId, t1 } = await setupMatch();
+    const url = `/api/matches/${matchId}/ships`;
+    const bad = await request(app)
+      .post(url)
+      .set('X-Player-Token', t1)
+      .set('Content-Type', 'application/json')
+      .send('{bad')
+      .expect(400);
+    expect(bad.body.error).toBe('malformed JSON body');
+
+    await request(app)
+      .post(url)
+      .set('X-Player-Token', t1)
+      .send({ ships: [], padding: 'x'.repeat(200 * 1024) })
+      .expect(413);
+  });
 });

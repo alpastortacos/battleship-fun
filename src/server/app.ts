@@ -79,8 +79,11 @@ export function createApp(store = new MatchStore()) {
 
   app.post('/api/matches/:id/shots', (req, res) => {
     const { match, playerId } = authenticate(req);
-    const row = Number(req.body?.row);
-    const col = Number(req.body?.col);
+    const { row, col } = req.body ?? {};
+    // No coercion: Number(null), Number('') etc. are 0, which would silently fire at A1.
+    if (typeof row !== 'number' || typeof col !== 'number') {
+      throw new HttpError(400, 'row and col must be numbers');
+    }
     const result = match.fire(playerId, { row, col });
     log.info('shot', { matchId: match.id, playerId, row, col, result: result.result });
     if (result.winner) log.info('game_over', { matchId: match.id, winner: result.winner });
@@ -95,8 +98,13 @@ export function createApp(store = new MatchStore()) {
       res.status(status).json({ error: err.message });
       return;
     }
-    if (err instanceof SyntaxError) {
-      res.status(400).json({ error: 'malformed JSON body' });
+    // Client errors raised by middleware such as express.json (bad JSON, body too large, bad charset).
+    const e = err as { status?: unknown; statusCode?: unknown; type?: unknown; message?: unknown };
+    const clientStatus = typeof e?.status === 'number' ? e.status : e?.statusCode;
+    if (typeof clientStatus === 'number' && clientStatus >= 400 && clientStatus < 500) {
+      const reason = e.type === 'entity.parse.failed' ? 'malformed JSON body' : String(e.message ?? 'bad request');
+      log.warn('request_rejected', { method: req.method, path: req.path, status: clientStatus, reason });
+      res.status(clientStatus).json({ error: reason });
       return;
     }
     log.error('unhandled_error', { path: req.path, error: String((err as Error)?.stack ?? err) });
