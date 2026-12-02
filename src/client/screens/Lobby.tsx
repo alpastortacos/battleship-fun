@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { api, type Session } from './api';
+import { api } from '../api/matches';
+import type { Session } from '../api/session';
 
 export function Lobby({ onJoined }: { onJoined: (s: Session) => void }) {
   const [code, setCode] = useState('');

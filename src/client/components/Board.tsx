@@ -1,4 +1,5 @@
-import { BOARD_SIZE } from '../shared/types';
+import { BOARD_SIZE } from '../../shared/types';
+import { COLS, coordName } from '../logic/coords';
 
 export interface CellDisplay {
   className: string;
@@ -11,8 +12,6 @@ interface Props {
   onCellClick?: (row: number, col: number) => void;
   disabled?: boolean;
 }
-
-const COLS = 'ABCDEFGHIJ';
 
 /** A 10x10 grid. Rows are labeled 1-10 and columns A-J; internally both are 0-based. */
 export function Board({ title, cell, onCellClick, disabled }: Props) {
@@ -34,7 +33,7 @@ export function Board({ title, cell, onCellClick, disabled }: Props) {
                 className={`cell ${d.className}`}
                 disabled={disabled || !onCellClick}
                 onClick={() => onCellClick?.(r, c)}
-                title={`${COLS[c]}${r + 1}`}
+                title={coordName(r, c)}
               >
                 {d.label}
               </button>
@@ -45,5 +44,3 @@ export function Board({ title, cell, onCellClick, disabled }: Props) {
     </div>
   );
 }
-
-export const coordName = (row: number, col: number) => `${COLS[col]}${row + 1}`;

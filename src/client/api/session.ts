@@ -1,0 +1,15 @@
+/** The player's seat in a match. Stored per tab (sessionStorage) so two tabs can act as two players. */
+export interface Session {
+  matchId: string;
+  playerId: number;
+  token: string;
+}
+
+const SESSION_KEY = 'battleship-session';
+
+export const loadSession = (): Session | null => {
+  const raw = sessionStorage.getItem(SESSION_KEY);
+  return raw ? (JSON.parse(raw) as Session) : null;
+};
+export const saveSession = (s: Session) => sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
+export const clearSession = () => sessionStorage.removeItem(SESSION_KEY);
