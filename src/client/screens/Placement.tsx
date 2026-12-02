@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { coordKey, randomFleet, shipCells, validatePlacements } from '../shared/fleet';
-import { SHIP_LENGTHS, type Orientation, type PlayerView, type ShipPlacement } from '../shared/types';
-import { api, type Session } from './api';
-import { Board } from './Board';
+import { coordKey, randomFleet, shipCells, validatePlacements } from '../../shared/fleet';
+import type { Orientation, PlayerView, ShipPlacement } from '../../shared/types';
+import { api } from '../api/matches';
+import type { Session } from '../api/session';
+import { Board } from '../components/Board';
+import { remainingShips } from '../logic/placement';
 
 interface Props {
   session: Session;
@@ -21,8 +23,7 @@ export function Placement({ session, view, onPlaced }: Props) {
   const [submitting, setSubmitting] = useState(false);
 
   // Ships still to place; the next one in the list is selected automatically.
-  const remaining = [...SHIP_LENGTHS] as number[];
-  for (const s of ships) remaining.splice(remaining.indexOf(s.length), 1);
+  const remaining = remainingShips(ships);
   const nextLength = remaining[0];
 
   const occupied = new Set(ships.flatMap(shipCells).map(coordKey));

@@ -107,6 +107,14 @@ export class Match {
     shooter.shotKeys.add(k);
     shooter.shots.push({ row: target.row, col: target.col, result: response.result });
 
+    // Mark the whole sunk ship, not just the final shot. Its other cells were already hit,
+    // so this reveals nothing new to the shooter.
+    if (ship && response.result === 'sunk') {
+      for (const shot of shooter.shots) {
+        if (ship.cells.has(key(shot))) shot.result = 'sunk';
+      }
+    }
+
     if (opponent.ships!.every((s) => s.hits.size === s.cells.size)) {
       this.winner = playerId;
       response.winner = playerId;
