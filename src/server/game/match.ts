@@ -1,6 +1,6 @@
 // Pure game engine: all Battleship rules live here, independent of HTTP.
 
-import { coordKey, inBounds, shipCells, validateFleet } from '../shared/fleet.js';
+import { coordKey, inBounds, shipCells, validateFleet } from '../../shared/fleet.js';
 import {
   type Coord,
   type Phase,
@@ -9,7 +9,7 @@ import {
   type Shot,
   type ShipPlacement,
   type ShotResponse,
-} from '../shared/types.js';
+} from '../../shared/types.js';
 
 /** Error categories; the HTTP layer maps them to status codes. */
 export type GameErrorKind = 'invalid' | 'forbidden' | 'conflict';

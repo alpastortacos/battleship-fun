@@ -1,7 +1,7 @@
 // In-memory match storage. Swapping this for Redis/Postgres would be the first scaling step.
 
 import { randomBytes } from 'node:crypto';
-import { Match } from './game.js';
+import { Match } from './match.js';
 
 export class MatchStore {
   private matches = new Map<string, Match>();
