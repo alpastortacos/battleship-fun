@@ -70,3 +70,39 @@ React 19 with no router and no state library. The client polls the server instea
 ## Findings
 
 Add dated notes here as you learn non-obvious things about the codebase.
+
+### 2026-12-01: Fixes from `/code-review high src/`
+
+Commit `e98fb25` on branch `fix/review-findings` fixed four bugs:
+
+- **A malformed shot fired at A1** (`src/server/app.ts`, `/shots` route).
+  - Cause: the route ran `Number(req.body.row)`, and `Number` turns `null`, `''`, `false` and `[]` into `0`, which passes `inBounds`. A junk request became a real shot at (0,0) and used up the turn.
+  - Fix: the route now requires `typeof row/col === 'number'` and otherwise throws `HttpError(400)`. Non-integers and NaN are still rejected by `inBounds`.
+  - Rule: never coerce request input with `Number()`; check its type instead.
+- **Body-parser errors returned 500** (`src/server/app.ts`, error handler).
+  - Cause: only `SyntaxError` was handled, so a body over the 100 kB limit (413) or an unsupported charset (415) fell through to `unhandled_error` and returned 500.
+  - Fix: any error that carries a numeric `status` or `statusCode` from 400 to 499 now gets that status and is logged as a `request_rejected` warning. `type === 'entity.parse.failed'` still gets the message "malformed JSON body".
+- **Old polls overwrote newer state** (`src/client/App.tsx`).
+  - Cause: every GET result went straight to `setView`. A slow poll could undo a fleet submission (sending the player back to Placement), or show the previous match's view after the player left and started a new match.
+  - Fix: `seqRef` numbers each request, and only the latest one may update state. `start`, `leave` and `placed` (the response to the fleet submission) bump the number, which discards responses still in flight.
+  - Rule: anything that sets `view` from a source other than `refresh` must also bump `seqRef`.
+- **The target board unlocked before the turn passed** (`src/client/Game.tsx`).
+  - Cause: `fire` cleared `firing` before the refreshed view arrived, so a quick second click got a 403 "not your turn".
+  - Fix: `fire` now runs `await onChange()` before clearing `firing`, and `onChange` returns a `Promise`.
+
+`tests/api.test.ts` gained regression tests for the two server fixes: non-numeric shots get a 400 and keep the turn, and malformed JSON gets a 400 while an oversized body gets a 413. The client fixes have no automated tests.
+
+Still open from the same review (smaller issues):
+- A sunk ship looks the same as ordinary hits on the target board.
+- Polling never stops after a 403 or 404, for example after a server restart.
+- `loadSession` crashes the app if the stored session is corrupt.
+- Create and Join can be double-clicked.
+- An empty `PORT` makes the server bind a random port.
+- Tokens are compared with `===`, which is not constant-time.
+
+### 2026-12-01: `npm test` is broken by the project's Vitest config
+
+- Symptom: every test file fails before any test runs, with `TypeError: Cannot read properties of undefined (reading 'config')` pointing at the first `describe`. This happened before the fixes above too.
+- The same tests pass (18 of 18) with a minimal stand-in config: `{ root, test: { environment: 'node', include: ['tests/**/*.test.ts'] } }`.
+- Adding `@vitejs/plugin-react` to that config still passes, so the plugin isn't the cause.
+- The cause is still unknown. Check `vite.config.ts` next, starting with its `defineConfig` import from `vitest/config` and its `server` block.

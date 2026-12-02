@@ -7,7 +7,7 @@ import { Board, coordName } from './Board';
 interface Props {
   session: Session;
   view: PlayerView;
-  onChange: () => void;
+  onChange: () => Promise<void>;
 }
 
 const shotMap = (shots: Shot[]) => new Map(shots.map((s) => [coordKey(s), s.result]));
@@ -41,8 +41,9 @@ export function Game({ session, view, onChange }: Props) {
     } catch (e) {
       setError((e as Error).message);
     } finally {
+      // Keep the board disabled until the refreshed view shows whose turn it is now.
+      await onChange();
       setFiring(false);
-      onChange();
     }
   };
 
