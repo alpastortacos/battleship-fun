@@ -67,7 +67,7 @@ export function Game({ session, view, onChange }: Props) {
       </div>
       <p className="legend">
         <span className="swatch ship" /> ship <span className="swatch hit" /> hit{' '}
-        <span className="swatch miss" /> miss
+        <span className="swatch sunk" /> sunk <span className="swatch miss" /> miss
       </p>
     </section>
   );

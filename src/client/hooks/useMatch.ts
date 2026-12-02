@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PlayerView } from '../../shared/types';
+import { ApiError } from '../api/http';
 import { api } from '../api/matches';
 import { clearSession, loadSession, saveSession, type Session } from '../api/session';
 
@@ -13,6 +14,8 @@ export function useMatch() {
   const [session, setSession] = useState<Session | null>(loadSession);
   const [view, setView] = useState<PlayerView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Shown in the Lobby when the player was sent back there involuntarily. */
+  const [notice, setNotice] = useState<string | null>(null);
 
   // Each request takes a sequence number; only the latest one may update state. Bumping it
   // (on session change or a fresher view from a POST) discards responses already in flight.
@@ -28,8 +31,15 @@ export function useMatch() {
       setError(null);
     } catch (e) {
       if (seq !== seqRef.current) return;
+      // 403/404 won't recover (e.g. the server restarted and forgot the match): stop polling.
+      if (e instanceof ApiError && (e.status === 403 || e.status === 404)) {
+        leave();
+        setNotice(`Match ${session.matchId} is no longer available. The server may have restarted.`);
+        return;
+      }
       setError((e as Error).message);
     }
+    // `leave` needn't be a dependency: it only touches the ref, storage and state setters.
   }, [session]);
 
   // Simple polling keeps both tabs in sync (no real-time push required).
@@ -43,6 +53,7 @@ export function useMatch() {
   /** Enter a match after creating or joining it. */
   const start = (s: Session) => {
     seqRef.current++;
+    setNotice(null);
     saveSession(s);
     setView(null);
     setSession(s);
@@ -62,5 +73,5 @@ export function useMatch() {
     setView(v);
   };
 
-  return { session, view, error, refresh, start, leave, applyView };
+  return { session, view, error, notice, refresh, start, leave, applyView };
 }

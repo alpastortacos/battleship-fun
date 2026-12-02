@@ -7,9 +7,25 @@ export interface Session {
 
 const SESSION_KEY = 'battleship-session';
 
+const isSession = (v: unknown): v is Session =>
+  typeof v === 'object' &&
+  v !== null &&
+  typeof (v as Session).matchId === 'string' &&
+  typeof (v as Session).token === 'string' &&
+  typeof (v as Session).playerId === 'number';
+
+/** Returns the stored session, or null (clearing the entry) if it is missing or unreadable. */
 export const loadSession = (): Session | null => {
   const raw = sessionStorage.getItem(SESSION_KEY);
-  return raw ? (JSON.parse(raw) as Session) : null;
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (isSession(parsed)) return parsed;
+  } catch {
+    // fall through: corrupt JSON
+  }
+  clearSession();
+  return null;
 };
 export const saveSession = (s: Session) => sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
 export const clearSession = () => sessionStorage.removeItem(SESSION_KEY);

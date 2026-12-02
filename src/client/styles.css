@@ -19,6 +19,7 @@ input { font: inherit; padding: 6px 8px; border: 1px solid #9aa6b2; border-radiu
 .status.over { border-color: #2563eb; }
 .message { margin: 4px 0; }
 .error { color: #b91c1c; }
+.notice { width: 100%; margin: 0; padding: 8px 12px; background: #fef3c7; border-left: 4px solid #d97706; }
 .boards, .placement { display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start; }
 .controls { display: flex; flex-direction: column; gap: 8px; max-width: 260px; }
 .board { display: grid; grid-template-columns: repeat(11, 30px); grid-auto-rows: 30px; gap: 2px; }
@@ -27,11 +28,13 @@ input { font: inherit; padding: 6px 8px; border: 1px solid #9aa6b2; border-radiu
 .board:not(.disabled) .cell:not(:disabled):hover { outline: 2px solid #2563eb; }
 .cell.unknown { background: #bcd9f0; }
 .cell.ship { background: #5b6775; }
-.cell.hit, .cell.sunk { background: #dc2626; }
+.cell.hit { background: #dc2626; }
+.cell.sunk { background: #7f1d1d; }
 .cell.miss { background: #e5ebf0; color: #5b6775; }
 .cell:disabled { opacity: 1; cursor: default; }
 .legend { font-size: 13px; color: #5b6775; display: flex; align-items: center; gap: 4px; }
 .swatch { display: inline-block; width: 12px; height: 12px; margin-left: 8px; border-radius: 2px; }
 .swatch.ship { background: #5b6775; }
 .swatch.hit { background: #dc2626; }
+.swatch.sunk { background: #7f1d1d; }
 .swatch.miss { background: #e5ebf0; border: 1px solid #9aa6b2; }

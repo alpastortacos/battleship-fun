@@ -4,11 +4,11 @@ import { Lobby } from './screens/Lobby';
 import { Placement } from './screens/Placement';
 
 export function App() {
-  const { session, view, error, refresh, start, leave, applyView } = useMatch();
+  const { session, view, error, notice, refresh, start, leave, applyView } = useMatch();
 
   let body;
   if (!session) {
-    body = <Lobby onJoined={start} />;
+    body = <Lobby onJoined={start} notice={notice} />;
   } else if (!view) {
     body = <p>{error ? `Error: ${error}` : 'Loading…'}</p>;
   } else if (!view.myShipsPlaced) {
