@@ -133,3 +133,31 @@ describe('player view', () => {
     expect(Object.keys(v1)).not.toContain('opponentShips');
   });
 });
+
+describe('sunk marking', () => {
+  it('marks every cell of a sunk ship as sunk in both players\' views', () => {
+    const m = readyMatch();
+    m.fire(1, { row: 4, col: 0 }); // hit the length-2 ship
+    m.fire(2, { row: 9, col: 9 }); // miss
+    expect(m.viewFor(1).myShots[0].result).toBe('hit');
+
+    const res = m.fire(1, { row: 4, col: 1 }); // sinks it
+    expect(res).toMatchObject({ result: 'sunk', sunkLength: 2 });
+    const expected = [
+      { row: 4, col: 0, result: 'sunk' },
+      { row: 4, col: 1, result: 'sunk' },
+    ];
+    expect(m.viewFor(1).myShots).toEqual(expected);
+    expect(m.viewFor(2).opponentShots).toEqual(expected);
+  });
+
+  it('leaves hits on other ships untouched', () => {
+    const m = readyMatch();
+    m.fire(1, { row: 3, col: 0 }); // hit the length-3 ship
+    m.fire(2, { row: 9, col: 9 });
+    m.fire(1, { row: 4, col: 0 });
+    m.fire(2, { row: 9, col: 8 });
+    m.fire(1, { row: 4, col: 1 }); // sink the length-2 ship
+    expect(m.viewFor(1).myShots[0]).toEqual({ row: 3, col: 0, result: 'hit' });
+  });
+});
