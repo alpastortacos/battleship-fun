@@ -1,6 +1,6 @@
 import request from 'supertest';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { createApp } from '../src/server/app.js';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createApp } from '../src/server/api/app.js';
 import type { ShipPlacement } from '../src/shared/types.js';
 
 beforeAll(() => {
@@ -133,5 +133,18 @@ describe('HTTP API', () => {
       .set('X-Player-Token', t1)
       .send({ ships: [], padding: 'x'.repeat(200 * 1024) })
       .expect(413);
+  });
+
+  it('logs the full request path, not the router-relative one', async () => {
+    delete process.env.LOG_SILENT;
+    const spy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      await request(app).post('/api/matches').expect(201);
+      const lines = spy.mock.calls.map(([line]) => JSON.parse(String(line)));
+      expect(lines.find((l) => l.event === 'http_request')).toMatchObject({ method: 'POST', path: '/api/matches' });
+    } finally {
+      spy.mockRestore();
+      process.env.LOG_SILENT = '1';
+    }
   });
 });

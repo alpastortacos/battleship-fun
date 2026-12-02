@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { GameError, Match, shipCells, validateFleet } from '../src/server/game.js';
+import { GameError } from '../src/server/entities/errors.js';
+import { Match, shipCells, validateFleet } from '../src/server/game/match.js';
 import type { ShipPlacement } from '../src/shared/types.js';
 
 // One ship per row, all starting at column 0.

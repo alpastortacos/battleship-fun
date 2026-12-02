@@ -22,10 +22,10 @@ Each tab keeps its player token in `sessionStorage`, so two tabs in the same bro
 ```
 src/shared/types.ts   API contract (DTOs) shared by server and client
 src/shared/fleet.ts   ship geometry + fleet validation (used by both sides)
-src/server/game.ts    Match class: the whole rule engine, no HTTP code
-src/server/store.ts   in-memory Map<matchId, Match>
-src/server/app.ts     Express routes, token auth, error → status mapping, request logging
-src/server/logger.ts  one-line JSON logger
+src/server/game/      Match class (the whole rule engine, no HTTP code) + in-memory MatchStore
+src/server/api/       Express app, /api/matches routes, error → status mapping
+src/server/auth/      player tokens: issue on join, check X-Player-Token
+src/server/logging/   one-line JSON logger + request-logging middleware
 src/client/           React UI: Lobby → Placement → Game, polling every 1.5 s
 tests/                game.test.ts (engine), api.test.ts (HTTP via supertest)
 ```
