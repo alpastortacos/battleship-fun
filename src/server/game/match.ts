@@ -1,42 +1,15 @@
 // Pure game engine: all Battleship rules live here, independent of HTTP.
+// The state it operates on is defined in entities/match.ts.
 
 import { coordKey, inBounds, shipCells, validateFleet } from '../../shared/fleet.js';
-import {
-  type Coord,
-  type Phase,
-  type PlayerId,
-  type PlayerView,
-  type Shot,
-  type ShipPlacement,
-  type ShotResponse,
-} from '../../shared/types.js';
-
-/** Error categories; the HTTP layer maps them to status codes. */
-export type GameErrorKind = 'invalid' | 'forbidden' | 'conflict';
-
-export class GameError extends Error {
-  constructor(public kind: GameErrorKind, message: string) {
-    super(message);
-  }
-}
-
-interface Ship {
-  placement: ShipPlacement;
-  cells: Set<string>; // "row,col" keys
-  hits: Set<string>;
-}
-
-interface PlayerState {
-  id: PlayerId;
-  token: string;
-  ships: Ship[] | null; // null until placed
-  shots: Shot[]; // shots this player fired at the opponent
-  shotKeys: Set<string>;
-}
+import type { Coord, Phase, PlayerId, PlayerView, ShipPlacement, ShotResponse } from '../../shared/types.js';
+import type { PlayerToken } from '../entities/auth.js';
+import { GameError } from '../entities/errors.js';
+import type { MatchState, PlayerState } from '../entities/match.js';
 
 const key = coordKey;
 
-export class Match {
+export class Match implements MatchState {
   readonly players: PlayerState[] = [];
   currentTurn: PlayerId = 1; // player 1 always fires first
   winner: PlayerId | null = null;
@@ -50,14 +23,14 @@ export class Match {
     return 'playing';
   }
 
-  addPlayer(token: string): PlayerId {
+  addPlayer(token: PlayerToken): PlayerId {
     if (this.players.length >= 2) throw new GameError('conflict', 'match is full');
     const id = (this.players.length + 1) as PlayerId;
     this.players.push({ id, token, ships: null, shots: [], shotKeys: new Set() });
     return id;
   }
 
-  playerByToken(token: string | undefined): PlayerState | undefined {
+  playerByToken(token: PlayerToken | undefined): PlayerState | undefined {
     return token ? this.players.find((p) => p.token === token) : undefined;
   }
 

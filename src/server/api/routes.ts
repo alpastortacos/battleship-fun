@@ -1,11 +1,12 @@
 // The /api/matches routes. Handlers stay thin: authenticate, call the engine, log, respond.
 
 import { Router, type Request } from 'express';
-import { authenticate, joinMatch, TOKEN_HEADER } from '../auth/session.js';
+import { authenticate, joinMatch } from '../auth/session.js';
+import { TOKEN_HEADER } from '../entities/auth.js';
+import { HttpError } from '../entities/errors.js';
 import type { Match } from '../game/match.js';
 import type { MatchStore } from '../game/store.js';
 import { log } from '../logging/logger.js';
-import { HttpError } from './errors.js';
 
 export function matchRoutes(store: MatchStore): Router {
   const router = Router();

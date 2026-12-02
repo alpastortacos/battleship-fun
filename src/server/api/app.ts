@@ -3,7 +3,7 @@
 import express from 'express';
 import { MatchStore } from '../game/store.js';
 import { requestLogger } from '../logging/requestLog.js';
-import { errorHandler } from './errors.js';
+import { errorHandler } from './errorHandler.js';
 import { matchRoutes } from './routes.js';
 
 export function createApp(store = new MatchStore()) {

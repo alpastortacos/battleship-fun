@@ -1,15 +1,21 @@
 # Server rules
 
 Layout:
-- `api/`: the localhost HTTP API. `app.ts` wires it together, `routes.ts` has the handlers, `errors.ts` has `HttpError` and the error handler.
-- `game/`: rules and storage. `match.ts` is the `Match` engine, `store.ts` the `MatchStore`.
+- `entities/`: server-side data shapes and error classes, no logic.
+  - `match.ts`: `Ship`, `PlayerState`, `MatchState`.
+  - `errors.ts`: `GameError`, `HttpError`.
+  - `log.ts`: `LogLevel`, `LogFields`, `LogEntry`.
+  - `auth.ts`: `PlayerToken`, `TOKEN_HEADER`.
+- `game/`: the rules. `match.ts` is the `Match` class (it implements `MatchState`), and `store.ts` is the `MatchStore`.
 - `auth/session.ts`: `joinMatch` issues player tokens, `authenticate` checks them.
 - `logging/`: `logger.ts` and the `requestLog.ts` middleware.
+- `api/`: the localhost HTTP API. `app.ts` wires it together, `routes.ts` has the handlers, `errorHandler.ts` turns errors into responses.
 
 - Relative imports end in `.js` (ESM under tsx).
+- New types and error classes go in `entities/`, and the logic that uses them goes in its folder. `entities/` imports only from `shared/` and other entities.
 - `game/` must not import from `api/` or Express, so the engine stays HTTP-free and unit-testable.
 - Routes stay thin: authenticate, call `Match`, log, respond. A new route goes in `api/routes.ts` and resolves its caller via `authenticate`.
-- For game-rule violations, throw `GameError(kind)` in `game/match.ts`. `api/errors.ts` maps `invalid`, `forbidden` and `conflict` to 400, 403 and 409.
+- For game-rule violations, throw `GameError(kind)` in `game/match.ts`. `api/errorHandler.ts` maps `invalid`, `forbidden` and `conflict` to 400, 403 and 409.
 - Use `HttpError` only for HTTP-level problems: a 404, a bad token, or a request body with the wrong shape.
 - All state that leaves the engine goes through `Match.viewFor(playerId)`. Add any new field the client should see there.
 - When a shot sinks a ship, `fire` rewrites every earlier shot on that ship to `'sunk'`. Don't reveal any cell the shooter hasn't hit.
