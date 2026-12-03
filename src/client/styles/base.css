@@ -1,0 +1,17 @@
+/* App-wide base styles. View styles live next to each view; board colors live in ui/board/board.css. */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: #f4f6f8; color: #1d2733; }
+main { max-width: 900px; margin: 0 auto; padding: 16px 24px; }
+header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+h1 { margin: 8px 0; }
+h3 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+button { font: inherit; padding: 6px 12px; border: 1px solid #9aa6b2; border-radius: 4px; background: #fff; cursor: pointer; }
+button:disabled { cursor: default; opacity: 0.6; }
+button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+input { font: inherit; padding: 6px 8px; border: 1px solid #9aa6b2; border-radius: 4px; margin-right: 8px; }
+.session { display: flex; gap: 6px; align-items: center; }
+.session button { margin-left: 8px; }
+.code { font-family: ui-monospace, monospace; letter-spacing: 1px; }
+.status { font-size: 18px; font-weight: 600; padding: 8px 12px; background: #fff; border-left: 4px solid #9aa6b2; }
+.error { color: #b91c1c; }
+.notice { width: 100%; margin: 0; padding: 8px 12px; background: #fef3c7; border-left: 4px solid #d97706; }

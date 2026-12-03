@@ -1,7 +1,9 @@
+import type { PlayerId } from '../../shared/types';
+
 /** The player's seat in a match. Stored per tab (sessionStorage) so two tabs can act as two players. */
 export interface Session {
   matchId: string;
-  playerId: number;
+  playerId: PlayerId;
   token: string;
 }
 
@@ -12,7 +14,7 @@ const isSession = (v: unknown): v is Session =>
   v !== null &&
   typeof (v as Session).matchId === 'string' &&
   typeof (v as Session).token === 'string' &&
-  typeof (v as Session).playerId === 'number';
+  ((v as Session).playerId === 1 || (v as Session).playerId === 2);
 
 /** Returns the stored session, or null (clearing the entry) if it is missing or unreadable. */
 export const loadSession = (): Session | null => {

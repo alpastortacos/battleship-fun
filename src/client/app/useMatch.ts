@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PlayerView } from '../../shared/types';
 import { ApiError } from '../api/http';
-import { api } from '../api/matches';
-import { clearSession, loadSession, saveSession, type Session } from '../api/session';
+import { matchClient } from '../api/matches';
+import { clearSession, loadSession, saveSession, type Session } from '../session/session';
 
 const POLL_MS = 1500;
 
@@ -21,11 +21,14 @@ export function useMatch() {
   // (on session change or a fresher view from a POST) discards responses already in flight.
   const seqRef = useRef(0);
 
+  /** The session's routes; views receive this instead of the session and its token. */
+  const client = useMemo(() => (session ? matchClient(session) : null), [session]);
+
   const refresh = useCallback(async () => {
-    if (!session) return;
+    if (!session || !client) return;
     const seq = ++seqRef.current;
     try {
-      const next = await api.getView(session);
+      const next = await client.getView();
       if (seq !== seqRef.current) return;
       setView(next);
       setError(null);
@@ -40,7 +43,7 @@ export function useMatch() {
       setError((e as Error).message);
     }
     // `leave` needn't be a dependency: it only touches the ref, storage and state setters.
-  }, [session]);
+  }, [session, client]);
 
   // Simple polling keeps both tabs in sync (no real-time push required).
   useEffect(() => {
@@ -73,5 +76,5 @@ export function useMatch() {
     setView(v);
   };
 
-  return { session, view, error, notice, refresh, start, leave, applyView };
+  return { session, client, view, error, notice, refresh, start, leave, applyView };
 }

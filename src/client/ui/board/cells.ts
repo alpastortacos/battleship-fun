@@ -1,3 +1,5 @@
+// Board helpers with no React, so view logic and tests can import them.
+
 /** Column letters for display. Internally rows and columns are 0-based. */
 export const COLS = 'ABCDEFGHIJ';
 

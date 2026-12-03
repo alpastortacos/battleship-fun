@@ -1,8 +1,6 @@
 import { coordKey } from '../../../shared/fleet';
-import { SHIP_LENGTHS, type PlayerView, type Shot, type ShotOutcome, type ShotResponse } from '../../../shared/types';
-import { coordName, type CellDisplay } from '../../components/coords';
-
-export const TOTAL_SHIP_CELLS = SHIP_LENGTHS.reduce((a, b) => a + b, 0);
+import type { PlayerView, Shot, ShotOutcome, ShotResponse } from '../../../shared/types';
+import { coordName, type CellDisplay } from '../../ui/board/cells';
 
 /** The mark drawn in a cell for each shot result. */
 export const MARK: Record<ShotOutcome, string> = { miss: '•', hit: '✕', sunk: '✕' };

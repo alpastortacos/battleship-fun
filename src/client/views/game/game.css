@@ -1,0 +1,10 @@
+.status.my-turn { border-color: #16a34a; }
+.status.over { border-color: #2563eb; }
+.message { margin: 4px 0; }
+.boards { display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start; }
+.legend { font-size: 13px; color: #5b6775; display: flex; align-items: center; gap: 4px; }
+.swatch { display: inline-block; width: 12px; height: 12px; margin-left: 8px; border-radius: 2px; }
+.swatch.ship { background: var(--cell-ship); }
+.swatch.hit { background: var(--cell-hit); }
+.swatch.sunk { background: var(--cell-sunk); }
+.swatch.miss { background: var(--cell-miss); border: 1px solid #9aa6b2; }

@@ -3,7 +3,10 @@
 
 import { BOARD_SIZE, SHIP_LENGTHS, type Coord, type ShipPlacement } from './types.js';
 
-export const coordKey = (c: Coord) => `${c.row},${c.col}`;
+/** Cells a full fleet occupies; sinking this many wins. */
+export const TOTAL_SHIP_CELLS = SHIP_LENGTHS.reduce((a, b) => a + b, 0);
+
+export const coordKey =(c: Coord) => `${c.row},${c.col}`;
 
 export const inBounds = (c: Coord) =>
   Number.isInteger(c.row) &&

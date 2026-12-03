@@ -1,6 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { clearSession, loadSession, saveSession } from '../src/client/api/session';
-import { coordName } from '../src/client/components/coords';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { matchClient } from '../src/client/api/matches';
+import { pickScreen } from '../src/client/app/screen';
+import { clearSession, loadSession, saveSession, type Session } from '../src/client/session/session';
+import { coordName } from '../src/client/ui/board/cells';
 import { hitCount, ownCell, shotMessage, statusText, targetCell } from '../src/client/views/game/game.logic';
 import { placementStatus, remainingShips } from '../src/client/views/placement/placement.logic';
 import type { PlayerView } from '../src/shared/types';
@@ -17,6 +19,35 @@ const view = (over: Partial<PlayerView>): PlayerView => ({
   opponentShots: [],
   myShots: [],
   ...over,
+});
+
+const SESSION: Session = { matchId: 'ABC123', playerId: 1, token: 'tok' };
+
+describe('pickScreen', () => {
+  it('goes lobby → loading → placement → game', () => {
+    expect(pickScreen(null, null)).toBe('lobby');
+    expect(pickScreen(SESSION, null)).toBe('loading');
+    expect(pickScreen(SESSION, view({ phase: 'placing', myShipsPlaced: false }))).toBe('placement');
+    expect(pickScreen(SESSION, view({ phase: 'placing', myShipsPlaced: true }))).toBe('game');
+  });
+});
+
+describe('matchClient', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('binds the match id and token into each route', async () => {
+    const fetchMock = vi.fn(async () => new Response('{"result":"miss"}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await matchClient(SESSION).fire(2, 3);
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/matches/ABC123/shots',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({ 'X-Player-Token': 'tok' }),
+        body: JSON.stringify({ row: 2, col: 3 }),
+      }),
+    );
+  });
 });
 
 describe('coordName', () => {
@@ -95,13 +126,13 @@ describe('loadSession', () => {
   afterEach(() => clearSession());
 
   it('round-trips a valid session', () => {
-    const s = { matchId: 'ABC123', playerId: 1, token: 't' };
+    const s: Session = { matchId: 'ABC123', playerId: 1, token: 't' };
     saveSession(s);
     expect(loadSession()).toEqual(s);
   });
 
   it('returns null and clears the entry for corrupt or wrong-shaped data', () => {
-    for (const raw of ['{not json', '"a string"', '{"matchId":"X"}']) {
+    for (const raw of ['{not json', '"a string"', '{"matchId":"X"}', '{"matchId":"X","token":"t","playerId":3}']) {
       sessionStorage.setItem('battleship-session', raw);
       expect(loadSession()).toBeNull();
       expect(sessionStorage.getItem('battleship-session')).toBeNull();

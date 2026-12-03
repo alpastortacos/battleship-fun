@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { coordKey, randomFleet, shipCells, validatePlacements } from '../../../shared/fleet';
 import type { Orientation, PlayerView, ShipPlacement } from '../../../shared/types';
-import { api } from '../../api/matches';
-import type { Session } from '../../api/session';
-import { Board } from '../../components/Board';
+import type { MatchClient } from '../../api/matches';
+import { Board } from '../../ui/board/Board';
+import './placement.css';
 import { placementStatus, remainingShips } from './placement.logic';
 
 interface Props {
-  session: Session;
+  client: MatchClient;
   view: PlayerView;
   onPlaced: (v: PlayerView) => void;
 }
@@ -16,7 +16,7 @@ interface Props {
  * Click-to-place: pick a ship from the list, choose an orientation, and click
  * the top-left cell. The server validates the fleet again on submit.
  */
-export function Placement({ session, view, onPlaced }: Props) {
+export function Placement({ client, view, onPlaced }: Props) {
   const [ships, setShips] = useState<ShipPlacement[]>([]);
   const [orientation, setOrientation] = useState<Orientation>('H');
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +43,7 @@ export function Placement({ session, view, onPlaced }: Props) {
   const submit = async () => {
     setSubmitting(true);
     try {
-      onPlaced(await api.placeShips(session, ships));
+      onPlaced(await client.placeShips(ships));
     } catch (e) {
       setError((e as Error).message);
     } finally {

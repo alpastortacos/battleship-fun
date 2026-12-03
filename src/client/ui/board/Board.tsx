@@ -1,5 +1,6 @@
-import { BOARD_SIZE } from '../../shared/types';
-import { COLS, coordName, type CellDisplay } from './coords';
+import { BOARD_SIZE } from '../../../shared/types';
+import './board.css';
+import { COLS, coordName, type CellDisplay } from './cells';
 
 interface Props {
   title: string;
