@@ -1,6 +1,6 @@
-import { coordKey } from '../../shared/fleet';
-import { SHIP_LENGTHS, type PlayerView, type Shot, type ShotOutcome, type ShotResponse } from '../../shared/types';
-import { coordName } from './coords';
+import { coordKey } from '../../../shared/fleet';
+import { SHIP_LENGTHS, type PlayerView, type Shot, type ShotOutcome, type ShotResponse } from '../../../shared/types';
+import { coordName, type CellDisplay } from '../../components/coords';
 
 export const TOTAL_SHIP_CELLS = SHIP_LENGTHS.reduce((a, b) => a + b, 0);
 
@@ -12,6 +12,16 @@ export const shotMap = (shots: Shot[]) => new Map(shots.map((s) => [coordKey(s),
 
 /** Number of shots that hit a ship (including the shot that sank it). */
 export const hitCount = (shots: Shot[]) => shots.filter((s) => s.result !== 'miss').length;
+
+/** A cell on the player's own board: their ship (if any) plus the opponent's shot there (if any). */
+export function ownCell(shipHere: boolean, shot: ShotOutcome | undefined): CellDisplay {
+  return { className: [shipHere ? 'ship' : '', shot ?? ''].join(' '), label: shot ? MARK[shot] : undefined };
+}
+
+/** A cell on the target board: only the player's own shot there, else unknown. */
+export function targetCell(shot: ShotOutcome | undefined): CellDisplay {
+  return { className: shot ?? 'unknown', label: shot ? MARK[shot] : undefined };
+}
 
 export const isMyTurn = (view: PlayerView) => view.phase === 'playing' && view.currentTurn === view.you;
 

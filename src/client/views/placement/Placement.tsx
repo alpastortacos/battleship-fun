@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { coordKey, randomFleet, shipCells, validatePlacements } from '../../shared/fleet';
-import type { Orientation, PlayerView, ShipPlacement } from '../../shared/types';
-import { api } from '../api/matches';
-import type { Session } from '../api/session';
-import { Board } from '../components/Board';
-import { remainingShips } from '../logic/placement';
+import { coordKey, randomFleet, shipCells, validatePlacements } from '../../../shared/fleet';
+import type { Orientation, PlayerView, ShipPlacement } from '../../../shared/types';
+import { api } from '../../api/matches';
+import type { Session } from '../../api/session';
+import { Board } from '../../components/Board';
+import { placementStatus, remainingShips } from './placement.logic';
 
 interface Props {
   session: Session;
@@ -53,13 +53,7 @@ export function Placement({ session, view, onPlaced }: Props) {
 
   return (
     <section>
-      <p className="status">
-        {view.phase === 'waiting_for_opponent'
-          ? 'Waiting for an opponent to join. You can place your ships now.'
-          : view.opponentShipsPlaced
-            ? 'Your opponent is ready. Place your ships.'
-            : 'Place your ships.'}
-      </p>
+      <p className="status">{placementStatus(view)}</p>
       <div className="placement">
         <Board
           title="Your fleet"

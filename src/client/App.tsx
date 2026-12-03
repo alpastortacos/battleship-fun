@@ -1,7 +1,7 @@
 import { useMatch } from './hooks/useMatch';
-import { Game } from './screens/Game';
-import { Lobby } from './screens/Lobby';
-import { Placement } from './screens/Placement';
+import { Game } from './views/game/Game';
+import { Lobby } from './views/lobby/Lobby';
+import { Placement } from './views/placement/Placement';
 
 export function App() {
   const { session, view, error, notice, refresh, start, leave, applyView } = useMatch();

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { api } from '../api/matches';
-import type { Session } from '../api/session';
+import { api } from '../../api/matches';
+import type { Session } from '../../api/session';
 
 interface Props {
   onJoined: (s: Session) => void;

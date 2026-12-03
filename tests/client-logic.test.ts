@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { clearSession, loadSession, saveSession } from '../src/client/api/session';
-import { coordName } from '../src/client/logic/coords';
-import { hitCount, shotMessage, statusText } from '../src/client/logic/game';
-import { remainingShips } from '../src/client/logic/placement';
+import { coordName } from '../src/client/components/coords';
+import { hitCount, ownCell, shotMessage, statusText, targetCell } from '../src/client/views/game/game.logic';
+import { placementStatus, remainingShips } from '../src/client/views/placement/placement.logic';
 import type { PlayerView } from '../src/shared/types';
 
 const view = (over: Partial<PlayerView>): PlayerView => ({
@@ -30,6 +30,27 @@ describe('remainingShips', () => {
   it('removes one ship per placed length, keeping duplicates', () => {
     expect(remainingShips([])).toEqual([5, 4, 4, 3, 2]);
     expect(remainingShips([{ length: 4, row: 0, col: 0, orientation: 'H' }])).toEqual([5, 4, 3, 2]);
+  });
+});
+
+describe('placementStatus', () => {
+  it('reflects whether the opponent has joined and placed', () => {
+    expect(placementStatus(view({ phase: 'waiting_for_opponent' }))).toMatch(/place your ships now/);
+    expect(placementStatus(view({ phase: 'placing', opponentShipsPlaced: true }))).toMatch(/opponent is ready/);
+    expect(placementStatus(view({ phase: 'placing', opponentShipsPlaced: false }))).toBe('Place your ships.');
+  });
+});
+
+describe('ownCell and targetCell', () => {
+  it('draws own ships with incoming shots on top', () => {
+    expect(ownCell(true, undefined)).toEqual({ className: 'ship ', label: undefined });
+    expect(ownCell(true, 'sunk')).toEqual({ className: 'ship sunk', label: '✕' });
+    expect(ownCell(false, 'miss')).toEqual({ className: ' miss', label: '•' });
+  });
+
+  it('shows only fired-at cells on the target board', () => {
+    expect(targetCell(undefined)).toEqual({ className: 'unknown', label: undefined });
+    expect(targetCell('hit')).toEqual({ className: 'hit', label: '✕' });
   });
 });
 

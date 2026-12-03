@@ -1,10 +1,5 @@
 import { BOARD_SIZE } from '../../shared/types';
-import { COLS, coordName } from '../logic/coords';
-
-export interface CellDisplay {
-  className: string;
-  label?: string;
-}
+import { COLS, coordName, type CellDisplay } from './coords';
 
 interface Props {
   title: string;
