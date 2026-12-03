@@ -8,7 +8,7 @@ Layout:
 - `App.tsx`: picks the view.
 
 - Imports have no `.js` extension (Vite).
-- A view's logic goes in its own `<name>.logic.ts`, next to the screen. Logic used by more than one view goes in `components/`.
+- A view's logic goes in its own `<name>.logic.ts`, next to the screen. Only files in that view's folder may import it. `tests/boundaries.test.ts` fails otherwise. Logic that more than one view needs goes in `components/`; don't import another view's `.logic.ts`.
 - `*.logic.ts` and `components/coords.ts` must not import React or touch the DOM, so they stay testable in `tests/client-logic.test.ts`. Put any computation (text, counts, cell display, derived state) there, not inside a component.
 - Screens stay thin: they read the view, call their `.logic.ts` and `api/`, and render.
 - All HTTP goes through `api/matches.ts`, which uses `call` in `api/http.ts`. `call` adds `X-Player-Token` and throws `ApiError` with the HTTP status.
