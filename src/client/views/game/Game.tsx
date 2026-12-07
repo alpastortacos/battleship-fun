@@ -1,19 +1,19 @@
 import { useState } from 'react';
-import { coordKey, shipCells } from '../../shared/fleet';
-import type { PlayerView } from '../../shared/types';
-import { api } from '../api/matches';
-import type { Session } from '../api/session';
-import { Board } from '../components/Board';
-import { MARK, TOTAL_SHIP_CELLS, hitCount, isMyTurn, shotMap, shotMessage, statusText } from '../logic/game';
+import { TOTAL_SHIP_CELLS, coordKey, shipCells } from '../../../shared/fleet';
+import type { PlayerView } from '../../../shared/types';
+import type { MatchClient } from '../../api/matches';
+import { Board } from '../../ui/board/Board';
+import './game.css';
+import { hitCount, isMyTurn, ownCell, shotMap, shotMessage, statusText, targetCell } from './game.logic';
 
 interface Props {
-  session: Session;
+  client: MatchClient;
   view: PlayerView;
   /** Re-fetches the view; resolves once it has been applied. */
   onChange: () => Promise<void>;
 }
 
-export function Game({ session, view, onChange }: Props) {
+export function Game({ client, view, onChange }: Props) {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [firing, setFiring] = useState(false);
@@ -27,7 +27,7 @@ export function Game({ session, view, onChange }: Props) {
     if (outgoing.has(coordKey({ row, col }))) return; // already fired here; skip the request
     setFiring(true);
     try {
-      setMessage(shotMessage(row, col, await api.fire(session, row, col)));
+      setMessage(shotMessage(row, col, await client.fire(row, col)));
       setError(null);
     } catch (e) {
       setError((e as Error).message);
@@ -50,17 +50,12 @@ export function Game({ session, view, onChange }: Props) {
           title={`Your board (hits taken: ${hitCount(view.opponentShots)}/${myShipCells.size})`}
           cell={(r, c) => {
             const k = coordKey({ row: r, col: c });
-            const shot = incoming.get(k);
-            const cls = [myShipCells.has(k) ? 'ship' : '', shot ?? ''].join(' ');
-            return { className: cls, label: shot ? MARK[shot] : undefined };
+            return ownCell(myShipCells.has(k), incoming.get(k));
           }}
         />
         <Board
           title={`Target board (hits: ${hitCount(view.myShots)}/${TOTAL_SHIP_CELLS})`}
-          cell={(r, c) => {
-            const shot = outgoing.get(coordKey({ row: r, col: c }));
-            return { className: shot ?? 'unknown', label: shot ? MARK[shot] : undefined };
-          }}
+          cell={(r, c) => targetCell(outgoing.get(coordKey({ row: r, col: c })))}
           onCellClick={fire}
           disabled={!myTurn || firing}
         />
