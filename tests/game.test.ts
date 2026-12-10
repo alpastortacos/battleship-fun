@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { GameError } from '../src/server/entities/errors.js';
-import { Match, shipCells, validateFleet } from '../src/server/game/match.js';
+import { GameError } from '../src/server/game/errors.js';
+import { Match } from '../src/server/game/match.js';
+import { shipCells, validateFleet } from '../src/shared/fleet.js';
 import type { ShipPlacement } from '../src/shared/types.js';
 
 // One ship per row, all starting at column 0.
@@ -14,8 +15,8 @@ const FLEET: ShipPlacement[] = [
 
 function readyMatch(): Match {
   const m = new Match('TEST');
-  m.addPlayer('t1');
-  m.addPlayer('t2');
+  m.addPlayer();
+  m.addPlayer();
   m.placeShips(1, FLEET);
   m.placeShips(2, FLEET);
   return m;
@@ -65,8 +66,8 @@ describe('fleet validation', () => {
 describe('turns and shots', () => {
   it('rejects shots before both players have placed ships', () => {
     const m = new Match('TEST');
-    m.addPlayer('t1');
-    m.addPlayer('t2');
+    m.addPlayer();
+    m.addPlayer();
     m.placeShips(1, FLEET);
     expect(m.phase).toBe('placing');
     expectGameError(() => m.fire(1, { row: 0, col: 0 }), 'conflict');
@@ -74,7 +75,7 @@ describe('turns and shots', () => {
 
   it('rejects a third player', () => {
     const m = readyMatch();
-    expectGameError(() => m.addPlayer('t3'), 'conflict');
+    expectGameError(() => m.addPlayer(), 'conflict');
   });
 
   it('starts with player 1 and alternates after every valid shot (hit or miss)', () => {

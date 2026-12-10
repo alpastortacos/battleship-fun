@@ -1,7 +1,7 @@
 // Request-logging middleware: one `http_request` line per finished request.
 
 import type { RequestHandler } from 'express';
-import { log } from './logger.js';
+import { log } from '../logging/logger.js';
 
 /** Successful GETs are skipped: clients poll every 1.5 s and would drown the log. */
 export const requestLogger: RequestHandler = (req, res, next) => {

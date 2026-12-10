@@ -30,6 +30,9 @@ export interface ShotResponse {
   winner?: PlayerId;
 }
 
+/** Request header carrying the player's seat token (from JoinResponse.token) on every match call. */
+export const TOKEN_HEADER = 'X-Player-Token';
+
 export interface JoinResponse {
   matchId: string;
   playerId: PlayerId;
