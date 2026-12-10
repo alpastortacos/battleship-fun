@@ -1,16 +1,17 @@
 import { BOARD_SIZE } from '../../../shared/types';
-import './board.css';
-import { COLS, coordName, type CellDisplay } from './cells';
+import { COLS, coordName, type CellDisplay } from './coords';
+import './grid.css';
 
 interface Props {
   title: string;
+  /** How to draw each cell. The view decides what a cell means; the grid only lays it out. */
   cell: (row: number, col: number) => CellDisplay;
   onCellClick?: (row: number, col: number) => void;
   disabled?: boolean;
 }
 
-/** A 10x10 grid. Rows are labeled 1-10 and columns A-J; internally both are 0-based. */
-export function Board({ title, cell, onCellClick, disabled }: Props) {
+/** A bare 10x10 grid: A-J / 1-10 labels, layout and clicks. Knows nothing about ships or shots. */
+export function Grid({ title, cell, onCellClick, disabled }: Props) {
   return (
     <div className="board-wrap">
       <h3>{title}</h3>

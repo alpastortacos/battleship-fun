@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { matchClient } from '../src/client/api/matches';
 import { pickScreen } from '../src/client/app/screen';
 import { clearSession, loadSession, saveSession, type Session } from '../src/client/session/session';
-import { coordName } from '../src/client/ui/board/cells';
+import { coordName } from '../src/client/shared/grid/coords';
 import { hitCount, ownCell, shotMessage, statusText, targetCell } from '../src/client/views/game/game.logic';
-import { placementStatus, remainingShips } from '../src/client/views/placement/placement.logic';
+import { placementCell, placementStatus, remainingShips } from '../src/client/views/placement/placement.logic';
 import type { PlayerView } from '../src/shared/types';
 
 const view = (over: Partial<PlayerView>): PlayerView => ({
@@ -61,6 +61,13 @@ describe('remainingShips', () => {
   it('removes one ship per placed length, keeping duplicates', () => {
     expect(remainingShips([])).toEqual([5, 4, 4, 3, 2]);
     expect(remainingShips([{ length: 4, row: 0, col: 0, orientation: 'H' }])).toEqual([5, 4, 3, 2]);
+  });
+});
+
+describe('placementCell', () => {
+  it('marks placed ship cells and leaves water plain', () => {
+    expect(placementCell(true)).toEqual({ className: 'ship' });
+    expect(placementCell(false)).toEqual({ className: '' });
   });
 });
 

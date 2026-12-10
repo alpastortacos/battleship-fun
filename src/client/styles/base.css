@@ -1,4 +1,12 @@
-/* App-wide base styles. View styles live next to each view; board colors live in ui/board/board.css. */
+/* App-wide base styles and the color palette. View styles live next to each view. */
+:root {
+  /* Cell colors. Views map their cell states to these (placement.css, game.css). */
+  --cell-water: #bcd9f0;
+  --cell-ship: #5b6775;
+  --cell-hit: #dc2626;
+  --cell-sunk: #7f1d1d;
+  --cell-miss: #e5ebf0;
+}
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, sans-serif; background: #f4f6f8; color: #1d2733; }
 main { max-width: 900px; margin: 0 auto; padding: 16px 24px; }

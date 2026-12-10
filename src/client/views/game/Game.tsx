@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { TOTAL_SHIP_CELLS, coordKey, shipCells } from '../../../shared/fleet';
 import type { PlayerView } from '../../../shared/types';
 import type { MatchClient } from '../../api/matches';
-import { Board } from '../../ui/board/Board';
+import { Grid } from '../../shared/grid/Grid';
 import './game.css';
 import { hitCount, isMyTurn, ownCell, shotMap, shotMessage, statusText, targetCell } from './game.logic';
+import { Legend } from './Legend';
 
 interface Props {
   client: MatchClient;
@@ -46,24 +47,21 @@ export function Game({ client, view, onChange }: Props) {
       {message && <p className="message">Last shot: {message}</p>}
       {error && <p className="error">{error}</p>}
       <div className="boards">
-        <Board
+        <Grid
           title={`Your board (hits taken: ${hitCount(view.opponentShots)}/${myShipCells.size})`}
           cell={(r, c) => {
             const k = coordKey({ row: r, col: c });
             return ownCell(myShipCells.has(k), incoming.get(k));
           }}
         />
-        <Board
+        <Grid
           title={`Target board (hits: ${hitCount(view.myShots)}/${TOTAL_SHIP_CELLS})`}
           cell={(r, c) => targetCell(outgoing.get(coordKey({ row: r, col: c })))}
           onCellClick={fire}
           disabled={!myTurn || firing}
         />
       </div>
-      <p className="legend">
-        <span className="swatch ship" /> ship <span className="swatch hit" /> hit{' '}
-        <span className="swatch sunk" /> sunk <span className="swatch miss" /> miss
-      </p>
+      <Legend />
     </section>
   );
 }

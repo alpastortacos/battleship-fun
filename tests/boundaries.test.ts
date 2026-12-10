@@ -41,7 +41,8 @@ function broken(imports: [string, string][], violation: (file: string, target: s
 // ---------------------------------------------------------------- client
 // - views/<name>/<name>.logic.ts belongs to that view: only its own folder may import it.
 // - A view never imports another view.
-// - Only app/ imports views; ui/, api/ and session/ import neither views/ nor app/.
+// - Only app/ imports views; shared/, api/ and session/ import neither views/ nor app/.
+// - shared/ (the bare grid) knows nothing about the match: it doesn't import api/ or session/ either.
 
 const CLIENT = resolve(import.meta.dirname, '../src/client');
 const clientImports = () => importsIn(CLIENT).filter(([, t]) => !t.startsWith(PKG));
@@ -55,7 +56,8 @@ function clientViolation(file: string, target: string): string | null {
   const to = viewOf(target);
   if (from && to && from !== to) return 'another view';
   if (to && top(file) !== 'app' && !from) return 'a view from outside app/';
-  if (['ui', 'api', 'session'].includes(top(file)) && top(target) === 'app') return 'app/ from a lower layer';
+  if (['shared', 'api', 'session'].includes(top(file)) && top(target) === 'app') return 'app/ from a lower layer';
+  if (top(file) === 'shared' && ['api', 'session'].includes(top(target))) return 'match code from shared/';
   return null;
 }
 
@@ -68,7 +70,9 @@ describe('client import boundaries', () => {
         'views/game/game.logic',
         'views/placement/placement.logic',
         'views/game/Game',
-        'ui/board/Board',
+        'views/game/Legend',
+        'shared/grid/Grid',
+        'shared/grid/coords',
         'app/App',
       ]),
     );
@@ -81,12 +85,15 @@ describe('client import boundaries', () => {
   it('flags each kind of bad import', () => {
     expect(clientViolation('app/App.tsx', 'views/game/game.logic')).toBe('logic of another view');
     expect(clientViolation('views/game/Game.tsx', 'views/placement/Placement')).toBe('another view');
-    expect(clientViolation('ui/board/Board.tsx', 'views/game/Game')).toBe('a view from outside app/');
+    expect(clientViolation('shared/grid/Grid.tsx', 'views/game/Game')).toBe('a view from outside app/');
     expect(clientViolation('api/matches.ts', 'app/useMatch')).toBe('app/ from a lower layer');
+    expect(clientViolation('shared/grid/Grid.tsx', 'api/matches')).toBe('match code from shared/');
+    expect(clientViolation('shared/grid/Grid.tsx', 'session/session')).toBe('match code from shared/');
     // Allowed:
     expect(clientViolation('views/game/Game.tsx', 'views/game/game.logic')).toBeNull();
+    expect(clientViolation('views/game/Game.tsx', 'views/game/Legend')).toBeNull();
     expect(clientViolation('app/App.tsx', 'views/lobby/Lobby')).toBeNull();
-    expect(clientViolation('views/game/game.logic.ts', 'ui/board/cells')).toBeNull();
+    expect(clientViolation('views/game/game.logic.ts', 'shared/grid/coords')).toBeNull();
   });
 });
 

@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { coordKey, randomFleet, shipCells, validatePlacements } from '../../../shared/fleet';
 import type { Orientation, PlayerView, ShipPlacement } from '../../../shared/types';
 import type { MatchClient } from '../../api/matches';
-import { Board } from '../../ui/board/Board';
+import { Grid } from '../../shared/grid/Grid';
 import './placement.css';
-import { placementStatus, remainingShips } from './placement.logic';
+import { placementCell, placementStatus, remainingShips } from './placement.logic';
 
 interface Props {
   client: MatchClient;
@@ -55,9 +55,9 @@ export function Placement({ client, view, onPlaced }: Props) {
     <section>
       <p className="status">{placementStatus(view)}</p>
       <div className="placement">
-        <Board
+        <Grid
           title="Your fleet"
-          cell={(r, c) => ({ className: occupied.has(coordKey({ row: r, col: c })) ? 'ship' : '' })}
+          cell={(r, c) => placementCell(occupied.has(coordKey({ row: r, col: c })))}
           onCellClick={place}
           disabled={nextLength === undefined}
         />

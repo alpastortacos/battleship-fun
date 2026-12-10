@@ -1,4 +1,8 @@
 import { SHIP_LENGTHS, type PlayerView, type ShipPlacement } from '../../../shared/types';
+import type { CellDisplay } from '../../shared/grid/coords';
+
+/** A cell on the placement grid: a ship (styled in placement.css) or water. */
+export const placementCell = (shipHere: boolean): CellDisplay => ({ className: shipHere ? 'ship' : '' });
 
 /** Ship lengths still to place, in SHIP_LENGTHS order; the first is the one to place next. */
 export function remainingShips(placed: ShipPlacement[]): number[] {

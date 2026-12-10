@@ -1,6 +1,6 @@
 import { coordKey } from '../../../shared/fleet';
 import type { PlayerView, Shot, ShotOutcome, ShotResponse } from '../../../shared/types';
-import { coordName, type CellDisplay } from '../../ui/board/cells';
+import { coordName, type CellDisplay } from '../../shared/grid/coords';
 
 /** The mark drawn in a cell for each shot result. */
 export const MARK: Record<ShotOutcome, string> = { miss: '•', hit: '✕', sunk: '✕' };
