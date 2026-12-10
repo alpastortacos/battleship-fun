@@ -74,6 +74,7 @@ describe('client import boundaries', () => {
         'shared/grid/Grid',
         'shared/grid/coords',
         'app/App',
+        'app/SessionBar',
       ]),
     );
   });

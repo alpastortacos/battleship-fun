@@ -1,7 +1,16 @@
 # Client rules
 
 Layout:
-- `app/`: the shell. `App.tsx` renders the header and the current screen, `screen.ts` (`pickScreen`) decides which one, and `useMatch.ts` owns all match state.
+- `app/`: the shell. Each file has one job:
+
+  | File | Job | Doesn't |
+  |---|---|---|
+  | `useMatch.ts` | **State.** Owns `MatchState` (session, client, view, error, notice) and polling. Returns `{ state, actions }`; `MatchActions` are the only ways to change it. | decide what to show, or render |
+  | `screen.ts` | **Decisions.** Pure functions from `MatchState`: `pickScreen` returns a `Screen` union carrying that screen's data, and `connectionWarning` decides the banner. | touch React, the network or storage |
+  | `App.tsx` | **Rendering.** The page layout, plus a `switch` on `screen.kind`. | hold state or contain other conditions |
+  | `SessionBar.tsx` | The header's match / player / Leave bar. | anything else |
+
+  New state or actions go in `useMatch`. A new "what to show" rule goes in `screen.ts`, with a test, never inline in JSX.
 - `views/<name>/`: one folder per screen (`lobby`, `placement`, `game`). A view owns everything that means something on that screen: `<Name>.tsx`, its pure logic `<name>.logic.ts`, its styles `<name>.css`, and any view-only components (e.g. `views/game/Legend.tsx`).
 - `shared/grid/`: the one piece two views share. `Grid.tsx` is a bare 10x10 grid (labels, layout, clicks), `coords.ts` has `coordName` and `CellDisplay`, and `grid.css` has the layout only. It knows nothing about ships or shots.
 - `api/`: HTTP. `http.ts` has `call`/`ApiError`; `matches.ts` has `api` (create/join) and `matchClient(session)`.
@@ -21,7 +30,7 @@ Rules:
 - `.logic.ts`, `coords.ts` and `screen.ts` must not import React or touch the DOM, so they stay testable in `tests/client-logic.test.ts`. Put any computation (text, counts, cell display, derived state) there, not inside a component.
 - Screens stay thin: they read the view, call their `.logic.ts` and the `MatchClient` they're given, and render. Views never see the session or token; `useMatch` builds the `client` from the session.
 - A view decides what its cells mean and how they look. Its `.logic.ts` returns a `CellDisplay` (`placementCell`, `ownCell`, `targetCell`), and its `.css` colors those classes using only the `--cell-*` vars from `styles/base.css`.
-- `app/useMatch.ts` owns `session` and `view`, and it is the only place they are set.
+- `app/useMatch.ts` is the only place `session` and `view` are set.
   - Every write to `view` outside `refresh` must bump `seqRef` first (see `start`, `leave` and `applyView`). Otherwise an older poll still in flight will overwrite it.
   - A 403 or 404 while polling means the match is gone: `useMatch` leaves it and sets `notice`, which the Lobby shows.
 - Keep controls disabled until the server has confirmed.

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { matchClient } from '../src/client/api/matches';
-import { pickScreen } from '../src/client/app/screen';
+import { connectionWarning, pickScreen } from '../src/client/app/screen';
+import type { MatchState } from '../src/client/app/useMatch';
 import { clearSession, loadSession, saveSession, type Session } from '../src/client/session/session';
 import { coordName } from '../src/client/shared/grid/coords';
 import { hitCount, ownCell, shotMessage, statusText, targetCell } from '../src/client/views/game/game.logic';
@@ -23,12 +24,35 @@ const view = (over: Partial<PlayerView>): PlayerView => ({
 
 const SESSION: Session = { matchId: 'ABC123', playerId: 1, token: 'tok' };
 
+const CLIENT = matchClient(SESSION);
+const state = (over: Partial<MatchState>): MatchState => ({
+  session: SESSION,
+  client: CLIENT,
+  view: null,
+  error: null,
+  notice: null,
+  ...over,
+});
+
 describe('pickScreen', () => {
-  it('goes lobby → loading → placement → game', () => {
-    expect(pickScreen(null, null)).toBe('lobby');
-    expect(pickScreen(SESSION, null)).toBe('loading');
-    expect(pickScreen(SESSION, view({ phase: 'placing', myShipsPlaced: false }))).toBe('placement');
-    expect(pickScreen(SESSION, view({ phase: 'placing', myShipsPlaced: true }))).toBe('game');
+  it('goes lobby → loading → placement → game, carrying each screen its data', () => {
+    expect(pickScreen(state({ session: null, client: null, notice: 'gone' }))).toEqual({ kind: 'lobby', notice: 'gone' });
+    expect(pickScreen(state({}))).toEqual({ kind: 'loading', error: null });
+    expect(pickScreen(state({ error: 'offline' }))).toEqual({ kind: 'loading', error: 'offline' });
+
+    const unplaced = view({ phase: 'placing', myShipsPlaced: false });
+    expect(pickScreen(state({ view: unplaced }))).toEqual({ kind: 'placement', client: CLIENT, view: unplaced });
+    const placed = view({ phase: 'placing', myShipsPlaced: true });
+    expect(pickScreen(state({ view: placed }))).toEqual({ kind: 'game', client: CLIENT, view: placed });
+  });
+});
+
+describe('connectionWarning', () => {
+  it('warns only when a poll failed while a match is on screen', () => {
+    expect(connectionWarning(state({ view: view({}), error: 'offline' }))).toBe('Connection problem: offline');
+    expect(connectionWarning(state({ view: view({}) }))).toBeNull(); // no error
+    expect(connectionWarning(state({ error: 'offline' }))).toBeNull(); // still loading: the loading screen shows it
+    expect(connectionWarning(state({ session: null, client: null, error: 'x' }))).toBeNull(); // lobby
   });
 });
 
