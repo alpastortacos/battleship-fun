@@ -1,11 +1,10 @@
-// Pure game engine: all Battleship rules live here, independent of HTTP.
-// The state it operates on is defined in entities/match.ts.
+// Pure game engine: all Battleship rules live here, independent of HTTP, auth and logging.
+// Players are identified only by PlayerId; the state it operates on is defined in state.ts.
 
 import { coordKey, inBounds, shipCells, validateFleet } from '../../shared/fleet.js';
 import type { Coord, Phase, PlayerId, PlayerView, ShipPlacement, ShotResponse } from '../../shared/types.js';
-import type { PlayerToken } from '../entities/auth.js';
-import { GameError } from '../entities/errors.js';
-import type { MatchState, PlayerState } from '../entities/match.js';
+import { GameError } from './errors.js';
+import type { MatchState, PlayerState } from './state.js';
 
 const key = coordKey;
 
@@ -23,15 +22,12 @@ export class Match implements MatchState {
     return 'playing';
   }
 
-  addPlayer(token: PlayerToken): PlayerId {
+  /** Takes the next free seat. Throws GameError('conflict') if the match is full. */
+  addPlayer(): PlayerId {
     if (this.players.length >= 2) throw new GameError('conflict', 'match is full');
     const id = (this.players.length + 1) as PlayerId;
-    this.players.push({ id, token, ships: null, shots: [], shotKeys: new Set() });
+    this.players.push({ id, ships: null, shots: [], shotKeys: new Set() });
     return id;
-  }
-
-  playerByToken(token: PlayerToken | undefined): PlayerState | undefined {
-    return token ? this.players.find((p) => p.token === token) : undefined;
   }
 
   private opponentOf(id: PlayerId): PlayerState | undefined {
@@ -115,5 +111,3 @@ export class Match implements MatchState {
     };
   }
 }
-
-export { shipCells, validateFleet };

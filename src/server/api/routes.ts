@@ -1,14 +1,15 @@
-// The /api/matches routes. Handlers stay thin: authenticate, call the engine, log, respond.
+// The /api/matches routes. The one place that ties the layers together for a request:
+// check the request's shape, resolve the caller (auth/), apply the rules (game/), log, respond.
 
 import { Router, type Request } from 'express';
-import { authenticate, joinMatch } from '../auth/session.js';
-import { TOKEN_HEADER } from '../entities/auth.js';
-import { HttpError } from '../entities/errors.js';
+import { TOKEN_HEADER, type JoinResponse } from '../../shared/types.js';
+import type { SeatRegistry } from '../auth/seats.js';
 import type { Match } from '../game/match.js';
 import type { MatchStore } from '../game/store.js';
 import { log } from '../logging/logger.js';
+import { HttpError } from './errors.js';
 
-export function matchRoutes(store: MatchStore): Router {
+export function matchRoutes(store: MatchStore, seats: SeatRegistry): Router {
   const router = Router();
 
   const findMatch = (req: Request): Match => {
@@ -20,17 +21,27 @@ export function matchRoutes(store: MatchStore): Router {
   /** The match from the URL and the player calling it. */
   const caller = (req: Request) => {
     const match = findMatch(req);
-    return { match, playerId: authenticate(match, req.header(TOKEN_HEADER)) };
+    const playerId = seats.resolve(match.id, req.header(TOKEN_HEADER));
+    if (!playerId) throw new HttpError(403, 'invalid player token for this match');
+    return { match, playerId };
+  };
+
+  /** Takes the next free seat (GameError 'conflict' if full) and issues its token. */
+  const join = (match: Match): JoinResponse => {
+    const playerId = match.addPlayer();
+    const token = seats.issue(match.id, playerId);
+    log.info('player_joined', { matchId: match.id, playerId });
+    return { matchId: match.id, playerId, token };
   };
 
   router.post('/', (_req, res) => {
     const match = store.create();
     log.info('match_created', { matchId: match.id });
-    res.status(201).json(joinMatch(match));
+    res.status(201).json(join(match));
   });
 
   router.post('/:id/join', (req, res) => {
-    res.status(201).json(joinMatch(findMatch(req)));
+    res.status(201).json(join(findMatch(req)));
   });
 
   router.get('/:id', (req, res) => {

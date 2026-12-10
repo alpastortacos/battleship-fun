@@ -1,8 +1,16 @@
-// Maps every error thrown while handling a request to an HTTP response.
+// HTTP errors: HttpError for HTTP-level failures, and the handler that maps every thrown
+// error (GameError, HttpError, body-parser errors, bugs) to a response.
 
 import type { NextFunction, Request, Response } from 'express';
-import { GameError, HttpError, type GameErrorKind } from '../entities/errors.js';
+import { GameError, type GameErrorKind } from '../game/errors.js';
 import { log } from '../logging/logger.js';
+
+/** An HTTP-level failure (404, bad token, malformed input), as opposed to a game-rule violation. */
+export class HttpError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
 
 const GAME_ERROR_STATUS: Record<GameErrorKind, number> = { invalid: 400, forbidden: 403, conflict: 409 };
 

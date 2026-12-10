@@ -1,7 +1,7 @@
-// Server-side match state. Data shapes only: the rules that change them live in game/match.ts.
+// Server-side match state: data shapes only. The rules that change it are in match.ts.
+// Holds no tokens: who a caller is gets resolved by auth/ before the engine is called.
 
 import type { PlayerId, Shot, ShipPlacement } from '../../shared/types.js';
-import type { PlayerToken } from './auth.js';
 
 /** A placed ship and which of its cells have been hit. Cell sets hold coordKey ("row,col") strings. */
 export interface Ship {
@@ -10,10 +10,9 @@ export interface Ship {
   hits: Set<string>;
 }
 
-/** One seat in a match. Never sent to a client as-is (it holds the token and ship positions). */
+/** One seat in a match. Never sent to a client as-is (it holds ship positions); use Match.viewFor. */
 export interface PlayerState {
   id: PlayerId;
-  token: PlayerToken;
   /** null until the fleet is placed. */
   ships: Ship[] | null;
   /** Shots this player fired at the opponent, in order. */
