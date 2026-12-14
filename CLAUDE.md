@@ -1,128 +1,100 @@
 # Battleship (Express API + React/Vite UI, TypeScript)
 
-See README.md for the API table and the game-rule decisions. Each of `src/server`, `src/client`, `src/shared` and `tests` has its own CLAUDE.md with rules for that directory.
+README.md has the API table and the game-rule choices. `src/server`, `src/client`, `src/shared` and `tests` each have a CLAUDE.md with that folder's rules.
 
 ## Commands
 - `npm run dev`: API on :3001, UI on :5173 (Vite proxies `/api`).
-- `npm run typecheck`: run it after every change.
-- `npm test`: run it from PowerShell or cmd, not Git Bash. Under Git Bash, every file fails with `TypeError: Cannot read properties of undefined (reading 'config')` before any test runs. The tests and `vite.config.ts` are fine.
+- `npm run typecheck`: run after every change.
+- `npm test`: run from PowerShell or cmd. Under Git Bash every file fails with `TypeError: Cannot read properties of undefined (reading 'config')`. The tests and `vite.config.ts` are fine.
 
 ## Rules
 - The server is authoritative. Game rules go in `Match` (`src/server/game/match.ts`) or `src/shared/fleet.ts`, never in routes or UI.
 - Never send opponent ship positions to a client.
 
-## Open issues (from the code review, not yet fixed)
+## Open issues (not yet fixed)
 - An empty `PORT` makes the server bind a random port.
 - Token comparison isn't constant-time.
 
 ## Architecture diagrams
 
-### 1. System: two browser tabs, one server
+### 1. System
 ```
- BROWSER TAB (one per player) · src/client          EXPRESS SERVER :3001 · src/server
-┌─────────────────────────────────────────┐        ┌──────────────────────────────────────┐
-│ app/useMatch.ts      STATE              │        │ api/routes.ts      thin handlers     │
-│   session · client · view · error ·     │        │   shape check → caller(req) →        │
-│   notice  + polls every 1.5s            │        │   Match → log → respond              │
-│      │ state                 ▲          │        │      │ resolve        │ fire/ships/  │
-│      ▼                       │ actions  │        │      ▼                ▼ viewFor      │
-│ app/screen.ts        DECISIONS          │        │ auth/seats.ts     game/match.ts      │
-│   pickScreen(state) → Screen │          │        │ token → playerId  THE RULES          │
-│      │ Screen                │          │        │                   game/store.ts      │
-│      ▼                       │          │        │                   (in memory)        │
-│ app/App.tsx          RENDERING          │        │ logging/logger.ts  JSON lines        │
-│      │ props (view, client, callbacks)  │        └──────────────────────────────────────┘
-│      ▼                                  │                       ▲
-│ views/ Lobby · Placement · Game         │                       │ /api/matches/...
-│   + *.logic.ts (pure) + shared/Grid     │    Vite proxy         │ + X-Player-Token
-│      │ client.* · api.create/join       │                       │
-│      ▼                                  │                       │
-│ api/matches.ts → api/http.ts call() ────┼───────────────────────┘
-│   matchClient(session) holds the token  │ ◄── PlayerView (yours only) / ShotResponse
-└─────────────────────────────────────────┘
-          ▲                                                   ▲
-          └──── src/shared: types.ts (API contract, TOKEN_HEADER) · fleet.ts (fleet rules) ──┘
+ Browser tab · src/client                         Express server :3001 · src/server
+┌──────────────────────────────────────┐         ┌───────────────────────────────────┐
+│ app/useMatch.ts   STATE, polls 1.5s  │         │ api/routes.ts  thin handlers:     │
+│      │ state             ▲ actions   │         │   shape → caller(req) → Match →   │
+│      ▼                   │           │         │   log → respond                   │
+│ app/screen.ts     DECISIONS          │         │      │              │             │
+│      │ Screen            │           │         │      ▼              ▼             │
+│      ▼                   │           │         │ auth/seats.ts   game/match.ts     │
+│ app/App.tsx       RENDERING          │         │ token→playerId  THE RULES         │
+│      │ props             │           │         │                 game/store.ts     │
+│      ▼                   │           │         │ logging/        (in memory)       │
+│ views/ Lobby · Placement · Game      │         └───────────────────────────────────┘
+│      │                               │                        ▲
+│      ▼                               │  /api/matches/...      │
+│ api/matches.ts → http.call() ────────┼──── + X-Player-Token ──┘
+│   (matchClient holds the token)      │ ◄── PlayerView (yours only) / ShotResponse
+└──────────────────────────────────────┘
+        src/shared: types.ts (API contract) · fleet.ts (fleet rules), used by both
 ```
 
 ### 2. Client state loop
 ```
-   ┌──────────── MatchState (only useMatch writes it) ◄────────────┐
-   │                                                               │
-   ▼                                                               │
- pickScreen(state) ──► App renders one screen ──► player acts in a view
-                                                                   │
-                                MatchActions: start · leave · refresh · applyView
-   ▲
-   └── poll every 1.5s: client.getView() → setView, only if its seq is still the newest (seqRef)
-       start / leave / applyView bump seqRef, so a poll still in flight can't overwrite them
+ MatchState ──► pickScreen ──► App renders ──► player acts in a view
+     ▲                                               │
+     ├──── MatchActions: start · leave · refresh · applyView
+     │
+     └──── poll every 1.5s: setView only if its seq is the newest (seqRef)
+           start / exitMatch / applyView bump seqRef, so an older poll can't overwrite them
 ```
 
 ### 3. Which screen shows (`app/screen.ts`)
 ```
-                     first view already has myShipsPlaced (reload mid-game)
-               ┌──────────────────────────────────────────────────────┐
-               │                                                      ▼
- LOBBY ──start()──► LOADING ──1st view──► PLACEMENT ──applyView──► GAME
- no session         view null             my ships not placed     waiting · playing · over
-   ▲                                                                  │
-   └──────── Leave, or 403/404 while polling: leave() + set notice ◄──┘   (from any screen)
+                 ┌──── first view already has my ships (reload mid-game) ────┐
+                 │                                                           ▼
+ LOBBY ──start──► LOADING ──first view──► PLACEMENT ──applyView──────────► GAME
+   ▲                                                                         │
+   └──── Leave, or a 403/404 while polling (sets notice), from any screen ───┘
 ```
 
-### 4. One shot, click to redrawn board
+### 4. One shot
 ```
-Game view         useMatch              routes + auth                 game/Match
- click B3
- inFlight? → ignore
- │ client.fire(2,1): POST /shots {row,col} + token
- └─────────────────────────────────────►  caller(req): token → playerId (bad → 403)
-                                          │ fire(playerId, cell)
-                                          └─────────────────────────►  phase? turn? on board? new cell?
-                                          ◄───────── ShotResponse ────┘
- ◄────────────── { result: 'hit' } ───────┘
- setMessage("B3: hit!")
- │ await onChange()
- └──────────────► refresh(): seq = ++seqRef
-                  │ GET /matches/ID
-                  └─────────────────────►  viewFor(playerId)
-                  ◄──── PlayerView (no enemy ship positions) ──┘
-                  setView(next) if seq is still the newest
- ◄─── new view ───┘
- inFlight off · board re-enabled
+ Game view                 useMatch                routes + auth             Match
+ click (inFlight ref blocks a double click)
+   ── POST /shots + token ─────────────────────────► token → playerId (403)
+                                                     ── fire ───────────────► checks rules
+   ◄────────────── { result } ──────────────────────◄──── ShotResponse ──────┘
+   await onChange() ──────► refresh(): ++seqRef
+                            ── GET /matches/ID ────► ── viewFor ────────────►
+                            ◄──────── PlayerView (no enemy ships) ───────────┘
+                            setView if seq is newest
+   ◄──── new view: board re-enabled
 ```
 
-### 5. Server request path and error mapping
+### 5. Server request path
 ```
-request → express.json → requestLogger → route in routes.ts:
-                │          (logs on finish,   shape check → caller(req) → Match.* → log → res.json
-                │           skips OK GETs)       │              │            │
-             bad JSON                       HttpError 400   404 / 403    GameError(kind)
-                └──────────────┬─────────────────┴──────────────┴────────────┘
-                               ▼
-                 errorHandler (api/errors.ts)
-   GameError kind: invalid 400 · forbidden 403 · conflict 409
-   HttpError: keeps its status · body-parser 4xx: passed through · anything else: 500 + log.error
+ express.json → requestLogger → route: shape check → caller(req) → Match.* → log → res.json
+     │                                   │               │            │
+  bad JSON                         HttpError 400     404 / 403    GameError(kind)
+     └───────────────────────────────────┴───────┬───────┴────────────┘
+                                                  ▼
+                                    errorHandler (api/errors.ts)
+   GameError: invalid 400 · forbidden 403 · conflict 409    HttpError: its own status
+   body-parser 4xx: passed through                          anything else: 500 + log.error
 ```
+Routes: see the API table in README.md.
 
-| Route | Token | Calls | Returns |
-|---|---|---|---|
-| `POST /api/matches` | no | `store.create()`, `addPlayer`, `seats.issue` | 201 `{matchId, playerId: 1, token}` |
-| `POST /:id/join` | no | `addPlayer` (409 if full), `seats.issue` | 201 `{matchId, playerId: 2, token}` |
-| `GET /:id` | yes | `viewFor(playerId)` | `PlayerView` (polled every 1.5s) |
-| `POST /:id/ships` | yes | `placeShips` → `validateFleet` | `PlayerView` |
-| `POST /:id/shots` | yes | `fire` | `ShotResponse` (miss/hit/sunk, + `winner`) |
-| `POST /:id/leave` | yes | `removePlayer`, `seats.revoke` | 204; seat free, game restarts |
-
-### 6. Match phases (`Match.phase` is a getter, never stored)
+### 6. Match phases (`Match.phase` is computed, never stored)
 ```
-                                         each non-winning shot: currentTurn → opponent
-                                                    ┌──┐
-                                                    ▼  │
+                                                   each shot that doesn't win: turn → opponent
+                                                              ┌──┐
+                                                              ▼  │
  WAITING_FOR_OPPONENT ──join──► PLACING ──both placed──► PLAYING ──all sunk──► FINISHED
- players < 2                    someone's ships null     P1 fires first        winner set
- (you may place ships early)
-        ▲                                                                           │
-        └─── leave (from any phase): seat freed, stayer keeps fleet, shots/turn/winner cleared
+ fewer than 2 players           a fleet missing          P1 fires first       winner set
+      ▲                                                                           │
+      └──── leave, from any phase: seat freed, stayer keeps fleet, game restarts ─┘
 
  fire checks, in order: phase 409 · turn 403 · off board 400 · repeat cell 400
- on a sink, earlier shots on that ship become 'sunk' (reveals nothing new)
+ a sink rewrites earlier shots on that ship to 'sunk' (reveals nothing new)
 ```

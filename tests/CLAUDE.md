@@ -1,7 +1,12 @@
 # Test rules
 
-- `game.test.ts` tests `Match` directly, by `PlayerId` with no tokens. `auth.test.ts` tests `SeatRegistry`. `api.test.ts` runs supertest against `createApp()`; reuse its `setupMatch`, `P1_FLEET` and `P2_FLEET` helpers.
-- `client-logic.test.ts` tests the client's non-React code in node: `views/*/*.logic.ts`, `shared/grid/coords.ts`, `app/screen.ts`, `session/session.ts`, and `matchClient` (with `fetch` stubbed). It uses a Map-backed `sessionStorage` stub. The client has no React or DOM tests.
-- `boundaries.test.ts` scans `src/client` and `src/server` and enforces the import rules in their CLAUDE.md files (the server's are the `SERVER_LAYERS` table). If you rename or add a folder, update its expected-imports list or `SERVER_LAYERS`. If you add a rule, add a case to the "flags each kind" test.
-- Add a regression test for every bug fix that touches the server or the client's non-React code.
-- Run `npm test` from PowerShell or cmd. It fails under Git Bash; see the root CLAUDE.md.
+| File | Tests | Notes |
+|---|---|---|
+| `game.test.ts` | `Match` directly | By `PlayerId`, no tokens. |
+| `auth.test.ts` | `SeatRegistry` | |
+| `api.test.ts` | HTTP, via supertest against `createApp()` | Reuse `setupMatch`, `P1_FLEET`, `P2_FLEET`. |
+| `client-logic.test.ts` | Client code without React, in node: `views/*/*.logic.ts`, `shared/grid/coords.ts`, `app/screen.ts`, `session/session.ts`, `matchClient` | `fetch` is stubbed. `sessionStorage` is a Map-backed stub. There are no React or DOM tests. |
+| `boundaries.test.ts` | The import rules in `src/client/CLAUDE.md` and `src/server/CLAUDE.md` (`SERVER_LAYERS`) | When adding or renaming a folder, update its expected imports or `SERVER_LAYERS`. When adding a rule, add a case to the "flags each kind" test. |
+
+- Every bug fix to the server or to the client's non-React code gets a regression test.
+- Run `npm test` from PowerShell or cmd. It fails under Git Bash (see root CLAUDE.md).
