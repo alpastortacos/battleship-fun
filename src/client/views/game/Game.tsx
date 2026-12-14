@@ -1,10 +1,21 @@
-import { useState } from 'react';
-import { TOTAL_SHIP_CELLS, coordKey, shipCells } from '../../../shared/fleet';
+import { useRef, useState } from 'react';
+import { TOTAL_SHIP_CELLS, coordKey } from '../../../shared/fleet';
 import type { PlayerView } from '../../../shared/types';
 import type { MatchClient } from '../../api/matches';
-import { Board } from '../../ui/board/Board';
+import { Grid } from '../../shared/grid/Grid';
 import './game.css';
-import { hitCount, isMyTurn, ownCell, shotMap, shotMessage, statusText, targetCell } from './game.logic';
+import {
+  hitCount,
+  isMyTurn,
+  ownCell,
+  shipCellSet,
+  shotMap,
+  shotMessage,
+  statusClass,
+  statusText,
+  targetCell,
+} from './game.logic';
+import { Legend } from './Legend';
 
 interface Props {
   client: MatchClient;
@@ -17,14 +28,18 @@ export function Game({ client, view, onChange }: Props) {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [firing, setFiring] = useState(false);
+  // The ref blocks a second click that lands before React re-renders with firing=true.
+  const inFlight = useRef(false);
 
-  const myShipCells = new Set(view.myShips.flatMap(shipCells).map(coordKey));
+  const myShipCells = shipCellSet(view.myShips);
   const incoming = shotMap(view.opponentShots);
   const outgoing = shotMap(view.myShots);
   const myTurn = isMyTurn(view);
 
   const fire = async (row: number, col: number) => {
+    if (inFlight.current) return;
     if (outgoing.has(coordKey({ row, col }))) return; // already fired here; skip the request
+    inFlight.current = true;
     setFiring(true);
     try {
       setMessage(shotMessage(row, col, await client.fire(row, col)));
@@ -34,36 +49,34 @@ export function Game({ client, view, onChange }: Props) {
     } finally {
       // Keep the board disabled until the refreshed view shows whose turn it is now.
       await onChange();
+      inFlight.current = false;
       setFiring(false);
     }
   };
 
   return (
     <section>
-      <p className={`status ${myTurn ? 'my-turn' : ''} ${view.phase === 'finished' ? 'over' : ''}`}>
+      <p className={statusClass(view)}>
         {statusText(view)}
       </p>
       {message && <p className="message">Last shot: {message}</p>}
       {error && <p className="error">{error}</p>}
       <div className="boards">
-        <Board
+        <Grid
           title={`Your board (hits taken: ${hitCount(view.opponentShots)}/${myShipCells.size})`}
           cell={(r, c) => {
             const k = coordKey({ row: r, col: c });
             return ownCell(myShipCells.has(k), incoming.get(k));
           }}
         />
-        <Board
+        <Grid
           title={`Target board (hits: ${hitCount(view.myShots)}/${TOTAL_SHIP_CELLS})`}
           cell={(r, c) => targetCell(outgoing.get(coordKey({ row: r, col: c })))}
           onCellClick={fire}
           disabled={!myTurn || firing}
         />
       </div>
-      <p className="legend">
-        <span className="swatch ship" /> ship <span className="swatch hit" /> hit{' '}
-        <span className="swatch sunk" /> sunk <span className="swatch miss" /> miss
-      </p>
+      <Legend />
     </section>
   );
 }

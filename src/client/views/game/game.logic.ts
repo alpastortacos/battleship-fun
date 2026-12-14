@@ -1,6 +1,6 @@
-import { coordKey } from '../../../shared/fleet';
-import type { PlayerView, Shot, ShotOutcome, ShotResponse } from '../../../shared/types';
-import { coordName, type CellDisplay } from '../../ui/board/cells';
+import { coordKey, shipCells } from '../../../shared/fleet';
+import type { PlayerView, ShipPlacement, Shot, ShotOutcome, ShotResponse } from '../../../shared/types';
+import { coordName, type CellDisplay } from '../../shared/grid/coords';
 
 /** The mark drawn in a cell for each shot result. */
 export const MARK: Record<ShotOutcome, string> = { miss: '•', hit: '✕', sunk: '✕' };
@@ -21,7 +21,17 @@ export function targetCell(shot: ShotOutcome | undefined): CellDisplay {
   return { className: shot ?? 'unknown', label: shot ? MARK[shot] : undefined };
 }
 
+/** Every cell covered by the player's ships, as coordKeys, for O(1) lookup while rendering. */
+export const shipCellSet = (ships: ShipPlacement[]) => new Set(ships.flatMap(shipCells).map(coordKey));
+
 export const isMyTurn = (view: PlayerView) => view.phase === 'playing' && view.currentTurn === view.you;
+
+/** CSS classes for the status line: highlighted on the player's turn and when the game is over. */
+export function statusClass(view: PlayerView): string {
+  return ['status', isMyTurn(view) ? 'my-turn' : '', view.phase === 'finished' ? 'over' : '']
+    .filter(Boolean)
+    .join(' ');
+}
 
 /** The status line shown above the boards. */
 export function statusText(view: PlayerView): string {

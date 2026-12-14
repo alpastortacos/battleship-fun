@@ -1,2 +1,3 @@
 .placement { display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start; }
 .controls { display: flex; flex-direction: column; gap: 8px; max-width: 260px; }
+.cell.ship { background: var(--cell-ship); }
