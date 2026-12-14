@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { coordKey, randomFleet, shipCells, validatePlacements } from '../../../shared/fleet';
 import type { Orientation, PlayerView, ShipPlacement } from '../../../shared/types';
 import type { MatchClient } from '../../api/matches';
@@ -21,6 +21,8 @@ export function Placement({ client, view, onPlaced }: Props) {
   const [orientation, setOrientation] = useState<Orientation>('H');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // The ref blocks a second click that lands before React re-renders with submitting=true.
+  const inFlight = useRef(false);
 
   // Ships still to place; the next one in the list is selected automatically.
   const remaining = remainingShips(ships);
@@ -40,13 +42,26 @@ export function Placement({ client, view, onPlaced }: Props) {
     setShips([...ships, ship]);
   };
 
+  const randomize = () => {
+    setShips(randomFleet());
+    setError(null);
+  };
+
+  const reset = () => {
+    setShips([]);
+    setError(null);
+  };
+
   const submit = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setSubmitting(true);
     try {
       onPlaced(await client.placeShips(ships));
     } catch (e) {
       setError((e as Error).message);
     } finally {
+      inFlight.current = false;
       setSubmitting(false);
     }
   };
@@ -75,8 +90,8 @@ export function Placement({ client, view, onPlaced }: Props) {
           <button onClick={() => setOrientation(orientation === 'H' ? 'V' : 'H')}>
             Orientation: {orientation === 'H' ? 'Horizontal →' : 'Vertical ↓'}
           </button>
-          <button onClick={() => (setShips(randomFleet()), setError(null))}>Random</button>
-          <button onClick={() => (setShips([]), setError(null))}>Reset</button>
+          <button onClick={randomize}>Random</button>
+          <button onClick={reset}>Reset</button>
           <button className="primary" disabled={remaining.length > 0 || submitting} onClick={submit}>
             Submit fleet
           </button>

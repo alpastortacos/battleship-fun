@@ -4,8 +4,17 @@ import { connectionWarning, pickScreen } from '../src/client/app/screen';
 import type { MatchState } from '../src/client/app/useMatch';
 import { clearSession, loadSession, saveSession, type Session } from '../src/client/session/session';
 import { coordName } from '../src/client/shared/grid/coords';
-import { hitCount, ownCell, shotMessage, statusText, targetCell } from '../src/client/views/game/game.logic';
+import {
+  hitCount,
+  ownCell,
+  shipCellSet,
+  shotMessage,
+  statusClass,
+  statusText,
+  targetCell,
+} from '../src/client/views/game/game.logic';
 import { placementCell, placementStatus, remainingShips } from '../src/client/views/placement/placement.logic';
+import { coordKey } from '../src/shared/fleet';
 import type { PlayerView } from '../src/shared/types';
 
 const view = (over: Partial<PlayerView>): PlayerView => ({
@@ -124,6 +133,27 @@ describe('statusText', () => {
     expect(statusText(view({ currentTurn: 2 }))).toMatch(/Opponent's turn/);
     expect(statusText(view({ phase: 'finished', winner: 1 }))).toMatch(/You won/);
     expect(statusText(view({ phase: 'finished', winner: 2 }))).toMatch(/You lost/);
+  });
+});
+
+describe('statusClass', () => {
+  it('highlights the player turn and the finished game', () => {
+    expect(statusClass(view({}))).toBe('status my-turn');
+    expect(statusClass(view({ currentTurn: 2 }))).toBe('status');
+    expect(statusClass(view({ phase: 'finished', winner: 1 }))).toBe('status over');
+  });
+});
+
+describe('shipCellSet', () => {
+  it('collects every cell covered by each ship', () => {
+    const cells = shipCellSet([
+      { length: 2, row: 0, col: 0, orientation: 'H' },
+      { length: 3, row: 2, col: 5, orientation: 'V' },
+    ]);
+    expect(cells.size).toBe(5);
+    expect(cells.has(coordKey({ row: 0, col: 1 }))).toBe(true);
+    expect(cells.has(coordKey({ row: 4, col: 5 }))).toBe(true);
+    expect(cells.has(coordKey({ row: 1, col: 0 }))).toBe(false);
   });
 });
 
