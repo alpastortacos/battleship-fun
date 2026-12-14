@@ -47,6 +47,9 @@ export function statusText(view: PlayerView): string {
   }
 }
 
+/** Hide the "Last shot" line once the board is clear again (the opponent left and the match restarted). */
+export const showLastShot = (view: PlayerView) => view.myShots.length > 0;
+
 /** Describes the result of the player's own shot. */
 export function shotMessage(row: number, col: number, res: ShotResponse): string {
   const where = coordName(row, col);

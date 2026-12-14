@@ -14,6 +14,8 @@ export interface MatchClient {
   getView(): Promise<PlayerView>;
   placeShips(ships: ShipPlacement[]): Promise<PlayerView>;
   fire(row: number, col: number): Promise<ShotResponse>;
+  /** Frees this seat on the server so someone else can join. */
+  leave(): Promise<void>;
 }
 
 export function matchClient(s: Session): MatchClient {
@@ -22,5 +24,6 @@ export function matchClient(s: Session): MatchClient {
     getView: () => call<PlayerView>('GET', url, s.token),
     placeShips: (ships) => call<PlayerView>('POST', `${url}/ships`, s.token, { ships }),
     fire: (row, col) => call<ShotResponse>('POST', `${url}/shots`, s.token, { row, col }),
+    leave: () => call<void>('POST', `${url}/leave`, s.token),
   };
 }

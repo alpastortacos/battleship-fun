@@ -8,6 +8,7 @@ export type LogEvent =
   | 'server_started'
   | 'match_created'
   | 'player_joined'
+  | 'player_left'
   | 'ships_placed'
   | 'shot'
   | 'game_over'

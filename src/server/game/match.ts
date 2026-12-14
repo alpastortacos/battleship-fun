@@ -22,12 +22,29 @@ export class Match implements MatchState {
     return 'playing';
   }
 
-  /** Takes the next free seat. Throws GameError('conflict') if the match is full. */
+  /** Takes the lowest free seat. Throws GameError('conflict') if the match is full. */
   addPlayer(): PlayerId {
-    if (this.players.length >= 2) throw new GameError('conflict', 'match is full');
-    const id = (this.players.length + 1) as PlayerId;
+    const id = ([1, 2] as const).find((seat) => !this.players.some((p) => p.id === seat));
+    if (!id) throw new GameError('conflict', 'match is full');
     this.players.push({ id, ships: null, shots: [], shotKeys: new Set() });
     return id;
+  }
+
+  /**
+   * Frees a seat so someone new can join. The game restarts: the player who stays keeps
+   * their fleet, but every shot, hit, the turn and the winner are cleared.
+   */
+  removePlayer(playerId: PlayerId): void {
+    const i = this.players.findIndex((p) => p.id === playerId);
+    if (i === -1) return;
+    this.players.splice(i, 1);
+    for (const p of this.players) {
+      p.shots = [];
+      p.shotKeys.clear();
+      for (const ship of p.ships ?? []) ship.hits.clear();
+    }
+    this.currentTurn = 1;
+    this.winner = null;
   }
 
   private opponentOf(id: PlayerId): PlayerState | undefined {

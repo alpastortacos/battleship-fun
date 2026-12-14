@@ -11,6 +11,7 @@ import {
   shipCellSet,
   shotMap,
   shotMessage,
+  showLastShot,
   statusClass,
   statusText,
   targetCell,
@@ -59,7 +60,7 @@ export function Game({ client, view, onChange }: Props) {
       <p className={statusClass(view)}>
         {statusText(view)}
       </p>
-      {message && <p className="message">Last shot: {message}</p>}
+      {message && showLastShot(view) && <p className="message">Last shot: {message}</p>}
       {error && <p className="error">{error}</p>}
       <div className="boards">
         <Grid

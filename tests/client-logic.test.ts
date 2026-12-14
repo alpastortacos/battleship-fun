@@ -9,6 +9,7 @@ import {
   ownCell,
   shipCellSet,
   shotMessage,
+  showLastShot,
   statusClass,
   statusText,
   targetCell,
@@ -81,6 +82,16 @@ describe('matchClient', () => {
       }),
     );
   });
+
+  it('leaves with the token and accepts an empty 204 response', async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(matchClient(SESSION).leave()).resolves.not.toThrow();
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/matches/ABC123/leave',
+      expect.objectContaining({ method: 'POST', headers: expect.objectContaining({ 'X-Player-Token': 'tok' }) }),
+    );
+  });
 });
 
 describe('coordName', () => {
@@ -141,6 +152,13 @@ describe('statusClass', () => {
     expect(statusClass(view({}))).toBe('status my-turn');
     expect(statusClass(view({ currentTurn: 2 }))).toBe('status');
     expect(statusClass(view({ phase: 'finished', winner: 1 }))).toBe('status over');
+  });
+});
+
+describe('showLastShot', () => {
+  it('hides the last-shot line once the board is clear (opponent left, match restarted)', () => {
+    expect(showLastShot(view({ myShots: [{ row: 0, col: 0, result: 'miss' }] }))).toBe(true);
+    expect(showLastShot(view({ phase: 'waiting_for_opponent', myShots: [] }))).toBe(false);
   });
 });
 

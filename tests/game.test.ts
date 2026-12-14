@@ -63,6 +63,53 @@ describe('fleet validation', () => {
   });
 });
 
+describe('leaving', () => {
+  it('frees the seat and restarts the game, keeping the stayer’s fleet', () => {
+    const m = readyMatch();
+    m.fire(1, { row: 0, col: 0 }); // hit
+    m.fire(2, { row: 9, col: 9 }); // miss
+
+    m.removePlayer(2);
+    expect(m.phase).toBe('waiting_for_opponent');
+    const view = m.viewFor(1);
+    expect(view).toMatchObject({ myShipsPlaced: true, myShots: [], opponentShots: [], winner: null });
+    expect(view.myShips).toEqual(FLEET);
+
+    expect(m.addPlayer()).toBe(2);
+    expect(m.phase).toBe('placing');
+    m.placeShips(2, FLEET);
+    expect(m.currentTurn).toBe(1);
+    // The earlier hit on player 2's old fleet is gone, so the same cell can be fired at again.
+    expect(m.fire(1, { row: 0, col: 0 }).result).toBe('hit');
+  });
+
+  it('gives seat 1 to the next player when player 1 leaves, and they fire first', () => {
+    const m = readyMatch();
+    m.removePlayer(1);
+    expect(m.addPlayer()).toBe(1);
+    m.placeShips(1, FLEET);
+    expect(m.phase).toBe('playing');
+    expectGameError(() => m.fire(2, { row: 0, col: 0 }), 'forbidden');
+    expect(m.fire(1, { row: 0, col: 0 }).result).toBe('hit');
+  });
+
+  it('clears the winner and sunk ships when a player leaves a finished match', () => {
+    const m = readyMatch();
+    const targets = FLEET.flatMap(shipCells);
+    targets.forEach((t, i) => {
+      m.fire(1, t);
+      if (i < targets.length - 1) m.fire(2, { row: 5 + Math.floor(i / 10), col: i % 10 }); // rows 5-9 are empty
+    });
+    expect(m.phase).toBe('finished');
+
+    m.removePlayer(1);
+    expect(m.winner).toBeNull();
+    expect(m.addPlayer()).toBe(1);
+    m.placeShips(1, FLEET);
+    expect(m.phase).toBe('playing'); // player 2's fleet is whole again
+  });
+});
+
 describe('turns and shots', () => {
   it('rejects shots before both players have placed ships', () => {
     const m = new Match('TEST');

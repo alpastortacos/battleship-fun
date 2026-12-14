@@ -25,4 +25,9 @@ export class SeatRegistry {
   resolve(matchId: string, token: PlayerToken | undefined): PlayerId | undefined {
     return token ? this.seats.get(matchId)?.get(token) : undefined;
   }
+
+  /** Cancels a seat's token when its player leaves; the token resolves to nothing afterwards. */
+  revoke(matchId: string, token: PlayerToken): void {
+    this.seats.get(matchId)?.delete(token);
+  }
 }

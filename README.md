@@ -43,6 +43,7 @@ tests/                game.test.ts (engine), api.test.ts (HTTP via supertest)
 | GET | `/api/matches/:id` | none | `PlayerView` for the caller |
 | POST | `/api/matches/:id/ships` | `{ships: [{length, row, col, orientation: "H"\|"V"}]}` | `PlayerView` |
 | POST | `/api/matches/:id/shots` | `{row, col}` | `{result: "miss"\|"hit"\|"sunk", sunkLength?, winner?}` |
+| POST | `/api/matches/:id/leave` | none | 204. Frees the caller's seat and cancels their token |
 
 Coordinates are 0-based (`row`, `col`). The UI labels columns A–J and rows 1–10. Errors return `{error: "message"}`.
 
@@ -55,7 +56,7 @@ Coordinates are 0-based (`row`, `col`). The UI labels columns A–J and rows 1�
 - **Placement is all-or-nothing and final.** The whole fleet is submitted at once and can't be changed afterwards. Players may place ships before an opponent has joined.
 - **A shot that completes a ship returns "sunk"** with that ship's length. This matches the classic "you sank my battleship" rule and reveals no unhit cells.
 - **Match codes** are 6 hex characters and case-insensitive.
-- **Abandoned matches stay open.** A player who leaves cannot rejoin, and there is no forfeit.
+- **Leaving frees the seat and restarts the game.** When a player clicks **Leave**, their seat opens for anyone with the code, and their token stops working. The player who stays keeps their fleet, but every shot, the turn and any winner are cleared, so the newcomer places a fleet and a fresh game starts. A newcomer who takes seat 1 fires first. There is no forfeit. Closing a tab without clicking Leave still holds the seat.
 
 ## Logging
 
@@ -64,7 +65,7 @@ The server writes one JSON line per event to stdout: `match_created`, `player_jo
 ## Tests
 
 - `tests/game.test.ts` covers the engine: fleet validation (overlap, out of bounds, wrong ship set, placing twice), no shots before placement, turn order, a hit still passing the turn, duplicate and off-board shots not using the turn, sinking, winning and the match ending afterwards, and the player view not exposing opponent ships.
-- `tests/api.test.ts` covers HTTP: a full match from create to win, bad tokens (403), an unknown match (404), a third player joining (409), an invalid fleet (400), and a check that the GET response holds no undiscovered opponent ship cells.
+- `tests/api.test.ts` covers HTTP: a full match from create to win, bad tokens (403), an unknown match (404), a third player joining (409), a new player joining after one leaves (the game restarts and the leaver's token gets a 403), an invalid fleet (400), and a check that the GET response holds no undiscovered opponent ship cells.
 
 ## Known limitations and next steps
 

@@ -76,6 +76,31 @@ describe('HTTP API', () => {
     await request(app).post(`/api/matches/${matchId}/join`).expect(409);
   });
 
+  it('lets a new player join after one leaves, restarting the game', async () => {
+    const { matchId, t1, t2 } = await setupMatch();
+    const url = `/api/matches/${matchId}`;
+    await request(app).post(`${url}/ships`).set('X-Player-Token', t1).send({ ships: P1_FLEET }).expect(200);
+    await request(app).post(`${url}/ships`).set('X-Player-Token', t2).send({ ships: P2_FLEET }).expect(200);
+    await request(app).post(`${url}/shots`).set('X-Player-Token', t1).send({ row: 5, col: 9 }).expect(200);
+
+    await request(app).post(`${url}/leave`).set('X-Player-Token', 'nope').expect(403);
+    await request(app).post(`${url}/leave`).set('X-Player-Token', t2).expect(204);
+    await request(app).get(url).set('X-Player-Token', t2).expect(403); // the leaver's token is cancelled
+
+    let view = await request(app).get(url).set('X-Player-Token', t1).expect(200);
+    expect(view.body).toMatchObject({ phase: 'waiting_for_opponent', myShipsPlaced: true, myShots: [], winner: null });
+
+    const joined = await request(app).post(`${url}/join`).expect(201);
+    expect(joined.body.playerId).toBe(2);
+    const t3 = joined.body.token;
+    view = await request(app).get(url).set('X-Player-Token', t1).expect(200);
+    expect(view.body.phase).toBe('placing');
+
+    await request(app).post(`${url}/ships`).set('X-Player-Token', t3).send({ ships: P2_FLEET }).expect(200);
+    const shot = await request(app).post(`${url}/shots`).set('X-Player-Token', t1).send({ row: 5, col: 9 }).expect(200);
+    expect(shot.body.result).toBe('hit'); // same cell as before the restart is allowed again
+  });
+
   it('rejects an invalid fleet with 400', async () => {
     const { matchId, t1 } = await setupMatch();
     const res = await request(app)

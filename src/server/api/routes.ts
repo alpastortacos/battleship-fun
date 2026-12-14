@@ -49,6 +49,15 @@ export function matchRoutes(store: MatchStore, seats: SeatRegistry): Router {
     res.json(match.viewFor(playerId));
   });
 
+  /** Frees the caller's seat and cancels their token; the match restarts for whoever joins next. */
+  router.post('/:id/leave', (req, res) => {
+    const { match, playerId } = caller(req);
+    match.removePlayer(playerId);
+    seats.revoke(match.id, req.header(TOKEN_HEADER)!);
+    log.info('player_left', { matchId: match.id, playerId });
+    res.status(204).end();
+  });
+
   router.post('/:id/ships', (req, res) => {
     const { match, playerId } = caller(req);
     match.placeShips(playerId, req.body?.ships);

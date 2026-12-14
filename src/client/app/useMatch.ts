@@ -61,12 +61,19 @@ export function useMatch(): { state: MatchState; actions: MatchActions } {
     setSession(s);
   };
 
-  const leave = () => {
+  /** Drops the session locally. Used directly when the server has already forgotten the match. */
+  const exitMatch = () => {
     seqRef.current++;
     clearSession();
     setSession(null);
     setView(null);
     setError(null);
+  };
+
+  /** The player clicked Leave: free the seat on the server, and exit locally without waiting. */
+  const leave = () => {
+    client?.leave().catch(() => {}); // if it fails, the match is likely gone already
+    exitMatch();
   };
 
   // ---- polling
@@ -82,13 +89,13 @@ export function useMatch(): { state: MatchState; actions: MatchActions } {
       if (seq !== seqRef.current) return;
       // 403/404 won't recover (e.g. the server restarted and forgot the match): stop polling.
       if (e instanceof ApiError && (e.status === 403 || e.status === 404)) {
-        leave();
+        exitMatch();
         setNotice(`Match ${session.matchId} is no longer available. The server may have restarted.`);
         return;
       }
       setError((e as Error).message);
     }
-    // `leave` needn't be a dependency: it only touches the ref, storage and state setters.
+    // `exitMatch` needn't be a dependency: it only touches the ref, storage and state setters.
   }, [session, client]);
 
   // Simple polling keeps both tabs in sync (no real-time push required).

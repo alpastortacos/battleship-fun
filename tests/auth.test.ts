@@ -18,4 +18,15 @@ describe('SeatRegistry', () => {
     expect(seats.resolve('AAA111', '')).toBeUndefined();
     expect(seats.resolve('ZZZ999', t1)).toBeUndefined(); // unknown match
   });
+
+  it('revokes one seat’s token without affecting the other', () => {
+    const seats = new SeatRegistry();
+    const t1 = seats.issue('AAA111', 1);
+    const t2 = seats.issue('AAA111', 2);
+    seats.revoke('AAA111', t2);
+    expect(seats.resolve('AAA111', t2)).toBeUndefined();
+    expect(seats.resolve('AAA111', t1)).toBe(1);
+    seats.revoke('ZZZ999', t1); // unknown match: no-op
+    expect(seats.resolve('AAA111', t1)).toBe(1);
+  });
 });
